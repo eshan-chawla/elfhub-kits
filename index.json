@@ -1,0 +1,18 @@
+{
+  "format" : "com.elfhub.kit-registry",
+  "formatVersion" : 1,
+  "kits" : [
+    {
+      "commands" : [
+        "list-pending-invitations"
+      ],
+      "description" : "Reads LinkedIn for you, starting with the connection invitations waiting for you.",
+      "file" : "kits/linkedin.kit",
+      "name" : "LinkedIn",
+      "sha256" : "19a0d488203183100ac5fb72a044924987d58d680db4051e1cf43159f8f98d00",
+      "size" : 2210,
+      "slug" : "linkedin",
+      "version" : "1.0"
+    }
+  ]
+}
