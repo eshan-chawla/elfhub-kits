@@ -1,0 +1,25 @@
+{
+  "name": "Trash threads",
+  "description": "Moves the given conversations to Trash, where Gmail deletes them after 30 days. Takes thread ids from list-inbox. The host asks the user before every run; deleted mail can be restored from Trash by hand.",
+  "kind": "page",
+  "effects": ["delete"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-ids": { "type": "string", "description": "One or more conversation thread ids from list-inbox, separated by spaces or commas", "maxLength": 4000 }
+    },
+    "required": ["thread-ids"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "done": { "type": "boolean" },
+      "trashed": { "type": "array", "items": { "type": "string" }, "description": "The thread ids moved to Trash" },
+      "notFound": { "type": "array", "items": { "type": "string" }, "description": "The thread ids that weren't in the inbox list" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every given conversation that was in the inbox was moved to Trash (gone from the list), and the ones that weren't there are listed.",
+  "timeoutSeconds": 90
+}

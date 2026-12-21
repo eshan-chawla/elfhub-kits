@@ -1,0 +1,26 @@
+{
+  "name": "Draft forward",
+  "description": "Opens one conversation, clicks Forward and fills the recipient and a note above the quoted message, without sending. The compose window stays open for send-new-message. Use it when the user wants to pass a conversation on.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#all/{thread-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-id": { "type": "string", "description": "The conversation to forward, from list-inbox or search-messages", "maxLength": 128 },
+      "to": { "type": "string", "description": "Who to forward it to (their email address); if left out, the recipient is left for the user to fill", "maxLength": 500 },
+      "body": { "type": "string", "description": "A note to add above the forwarded message" }
+    },
+    "required": ["thread-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" } },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" } },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The conversation is open with a forward window holding the recipient and note given, and nothing has been sent.",
+  "timeoutSeconds": 90
+}

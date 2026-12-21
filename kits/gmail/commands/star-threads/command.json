@@ -1,0 +1,26 @@
+{
+  "name": "Star threads",
+  "description": "Stars the given conversations in the inbox, as a way of flagging them for later; conversations already starred are left alone and reported. Takes thread ids from list-inbox. The host asks the user before each run.",
+  "kind": "page",
+  "effects": ["submit"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-ids": { "type": "string", "description": "One or more conversation thread ids from list-inbox, separated by spaces or commas", "maxLength": 4000 }
+    },
+    "required": ["thread-ids"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer", "description": "Conversations now starred from this run" },
+      "starred": { "type": "array", "items": { "type": "string" } },
+      "alreadyStarred": { "type": "array", "items": { "type": "string" } },
+      "notFound": { "type": "array", "items": { "type": "string" }, "description": "The thread ids that weren't in the inbox list" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every given conversation that was in the inbox is starred (or already was), and the ones that weren't there are listed.",
+  "timeoutSeconds": 90
+}

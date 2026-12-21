@@ -1,0 +1,37 @@
+{
+  "name": "Read thread",
+  "description": "Opens one conversation and returns every message in it: sender, email, date, body text (long messages cut at 4,000 characters) and attachment names. Use it before drafting a reply, or to summarize, answer questions about, or extract details from a thread.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#all/{thread-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-id": { "type": "string", "description": "The conversation's thread id, from list-inbox, search-messages or list-drafts", "maxLength": 128 }
+    },
+    "required": ["thread-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "subject": { "type": "string" },
+      "count": { "type": "integer", "description": "How many messages were read" },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "sender": { "type": "string" },
+            "email": { "type": "string" },
+            "date": { "type": "string" },
+            "body": { "type": "string", "description": "The message's text, in order, cut at 4,000 characters" },
+            "attachments": { "type": "array", "items": { "type": "string" }, "description": "Attachment file names" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when something was cut or couldn't be read" }
+    }
+  },
+  "doneWhen": "Every message in the conversation is returned with sender, date and body, or the note says what was cut or couldn't be read.",
+  "timeoutSeconds": 120
+}

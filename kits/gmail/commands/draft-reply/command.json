@@ -1,0 +1,25 @@
+{
+  "name": "Draft reply",
+  "description": "Opens one conversation, clicks Reply and types the reply text given, without sending. Gmail saves the draft; it stays open in the conversation for send-reply. Use it after read-thread, with the words the user wants to send.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#all/{thread-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-id": { "type": "string", "description": "The conversation to reply to, from list-inbox or search-messages", "maxLength": 128 },
+      "body": { "type": "string", "description": "The reply text, as the user wants it written" }
+    },
+    "required": ["thread-id", "body"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" } },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" } },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The conversation is open with the reply text typed into its reply box and verified, and nothing has been sent.",
+  "timeoutSeconds": 90
+}

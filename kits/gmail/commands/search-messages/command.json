@@ -1,0 +1,40 @@
+{
+  "name": "Search messages",
+  "description": "Searches mail with Gmail's own search and lists what it finds, newest first, with the same fields as list-inbox (sender(s), subject, snippet, date, unread, attachments, thread id). Gmail's search operators work: from:someone, is:unread, has:attachment, larger:10MB, label:name, after:2026/1/1. Use it to find conversations anywhere in the account, not just the inbox.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#search/{query}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "What to search for, as you'd type it into Gmail's search box (operators like from:, is:unread and has:attachment work)", "maxLength": 500 },
+      "max": { "type": "integer", "description": "The most conversations to return (default 50)", "minimum": 1, "default": 50 }
+    },
+    "required": ["query"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "threadId": { "type": "string", "description": "The id read-thread takes" },
+            "unread": { "type": "boolean" },
+            "senders": { "type": "array", "items": { "type": "string" } },
+            "subject": { "type": "string" },
+            "snippet": { "type": "string" },
+            "date": { "type": "string", "description": "As the results list shows it" },
+            "attachments": { "type": "boolean" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list may be incomplete or nothing matched" }
+    }
+  },
+  "doneWhen": "Every conversation the search finds, up to max, is returned with its thread id, or the note says nothing matched or the list may be incomplete.",
+  "timeoutSeconds": 120
+}

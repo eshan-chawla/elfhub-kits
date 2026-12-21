@@ -1,0 +1,22 @@
+{
+  "name": "Send new message",
+  "description": "Sends the draft open in the compose window (the one draft-new-message or draft-forward left open). The host asks the user before every run. If input to is given, it refuses to send unless the draft is addressed to that address.",
+  "kind": "page",
+  "effects": ["message"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "to": { "type": "string", "description": "Optional: the address the draft must be addressed to; sending is refused if the open draft is addressed to someone else", "maxLength": 500 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "sent": { "type": "boolean" },
+      "note": { "type": "string", "description": "Present when sending couldn't be confirmed" }
+    }
+  },
+  "doneWhen": "The compose window's Send button was clicked and the window closed, or the result says it didn't.",
+  "timeoutSeconds": 60
+}

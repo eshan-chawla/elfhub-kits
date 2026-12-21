@@ -5,6 +5,53 @@
   "homepage": "https://github.com/eshan-chawla/elfhub-kits",
   "kits": [
     {
+      "slug": "gmail",
+      "name": "Gmail",
+      "description": "Reads and organizes your Gmail: the inbox, search, threads, labels and drafts; drafts and sends replies, forwards and new messages as separate, confirmed steps.",
+      "version": "1.0.0",
+      "file": "packages/gmail-1.0.0.kit",
+      "size": 80797,
+      "sha256": "adb6de69ecc0c83b14a31ec5b89e152daa3f5ce44a95e4cadc22a3bf004b4a0e",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "mail.google.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate",
+        "fill",
+        "submit",
+        "message",
+        "delete"
+      ],
+      "commands": [
+        "archive-threads",
+        "draft-forward",
+        "draft-new-message",
+        "draft-reply",
+        "list-drafts",
+        "list-inbox",
+        "list-labels",
+        "mark-threads-read",
+        "mark-threads-unread",
+        "read-thread",
+        "search-messages",
+        "send-new-message",
+        "send-reply",
+        "star-threads",
+        "trash-threads"
+      ],
+      "categories": [
+        "email",
+        "productivity"
+      ]
+    },
+    {
       "slug": "linkedin",
       "name": "LinkedIn",
       "description": "Reads LinkedIn for you, starting with the connection invitations waiting for you.",

@@ -1,0 +1,27 @@
+{
+  "name": "Draft new message",
+  "description": "Opens a new compose window and fills To, Cc, Subject and the message body from what's given, without sending anything. Returns what was filled and what was left for the user. Gmail saves the draft itself; the window stays open for send-new-message. Attachments are left for the user to add by hand.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#inbox?compose=new",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "to": { "type": "string", "description": "The recipient's email address, or several separated by commas", "maxLength": 500 },
+      "cc": { "type": "string", "description": "Optional copy-to addresses, separated by commas", "maxLength": 500 },
+      "subject": { "type": "string", "description": "The subject line", "maxLength": 500 },
+      "body": { "type": "string", "description": "The message text" }
+    },
+    "required": ["to"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" }, "description": "The fields that were filled" },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" }, "description": "What the user still needs to do" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The compose window is open with every field given filled in and verified, nothing has been sent, and what was left for the user is listed.",
+  "timeoutSeconds": 60
+}

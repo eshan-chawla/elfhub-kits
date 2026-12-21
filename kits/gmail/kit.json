@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "Gmail",
+  "version": "1.0.0",
+  "description": "Reads and organizes your Gmail: the inbox, search, threads, labels and drafts; drafts and sends replies, forwards and new messages as separate, confirmed steps.",
+  "targets": { "sites": ["mail.google.com"] },
+  "effects": ["read", "navigate", "fill", "submit", "message", "delete"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["email", "productivity"],
+  "requires": { "kinds": ["page"] }
+}

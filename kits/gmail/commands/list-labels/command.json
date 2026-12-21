@@ -1,0 +1,38 @@
+{
+  "name": "List labels",
+  "description": "Lists the views (Inbox, Starred, Snoozed, Sent, Drafts, All Mail, Spam, Trash) and the labels in Gmail's left menu, with unread counts where Gmail shows them. Use it to see how the account is organized or to find a label's name for a Gmail search.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer", "description": "Views plus labels found" },
+      "views": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "unread": { "type": "integer", "description": "The count Gmail shows next to it, when it shows one" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "labels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "unread": { "type": "integer" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every view and label visible in the left menu is listed, or the note says some may be hidden or the menu wasn't readable.",
+  "timeoutSeconds": 60
+}

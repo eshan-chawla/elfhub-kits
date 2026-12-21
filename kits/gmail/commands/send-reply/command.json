@@ -1,0 +1,22 @@
+{
+  "name": "Send reply",
+  "description": "Sends the reply drafted in the open conversation (the one draft-reply typed). The host asks the user before every run. If input thread-id is given, it refuses to send unless that conversation is the one open.",
+  "kind": "page",
+  "effects": ["message"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-id": { "type": "string", "description": "Optional: the conversation the drafted reply must be in; sending is refused if another conversation is open", "maxLength": 128 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "sent": { "type": "boolean" },
+      "note": { "type": "string", "description": "Present when sending couldn't be confirmed" }
+    }
+  },
+  "doneWhen": "The reply box's Send button was clicked and the box closed, or the result says it didn't.",
+  "timeoutSeconds": 60
+}

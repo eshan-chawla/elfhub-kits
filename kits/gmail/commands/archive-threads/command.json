@@ -1,0 +1,25 @@
+{
+  "name": "Archive threads",
+  "description": "Archives the given conversations out of the inbox; they stay in All Mail and in search, nothing is deleted. Takes thread ids from list-inbox. The host asks the user before each run.",
+  "kind": "page",
+  "effects": ["submit"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-ids": { "type": "string", "description": "One or more conversation thread ids from list-inbox, separated by spaces or commas", "maxLength": 4000 }
+    },
+    "required": ["thread-ids"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "done": { "type": "boolean" },
+      "archived": { "type": "array", "items": { "type": "string" }, "description": "The thread ids archived" },
+      "notFound": { "type": "array", "items": { "type": "string" }, "description": "The thread ids that weren't in the inbox list" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every given conversation that was in the inbox was archived (gone from the list), and the ones that weren't there are listed.",
+  "timeoutSeconds": 90
+}

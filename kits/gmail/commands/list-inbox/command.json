@@ -1,0 +1,40 @@
+{
+  "name": "List inbox",
+  "description": "Lists the conversations in the inbox, newest first: sender(s), subject, snippet, date, whether it's unread or has attachments, and the thread id the kit's other commands take. With unread-only it lists just what's unread. Use it to see what's in the inbox or what's waiting for an answer.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "unread-only": { "type": "boolean", "description": "Only the unread conversations (default false)", "default": false },
+      "max": { "type": "integer", "description": "The most conversations to return (default 50)", "minimum": 1, "default": 50 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "threadId": { "type": "string", "description": "The id read-thread and the organizing commands take" },
+            "unread": { "type": "boolean" },
+            "senders": { "type": "array", "items": { "type": "string" } },
+            "subject": { "type": "string" },
+            "snippet": { "type": "string", "description": "The first line of the newest message, as the inbox shows it" },
+            "date": { "type": "string", "description": "As the inbox shows it (a time today, a date when older)" },
+            "attachments": { "type": "boolean", "description": "True when the conversation shows a paper clip" },
+            "link": { "type": "string", "description": "The conversation's address" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list may be incomplete" }
+    }
+  },
+  "doneWhen": "Every conversation in the inbox, up to max, is returned with its thread id, or the note says the list may be incomplete.",
+  "timeoutSeconds": 120
+}

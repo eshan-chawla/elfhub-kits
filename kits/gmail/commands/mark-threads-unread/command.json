@@ -1,0 +1,25 @@
+{
+  "name": "Mark threads unread",
+  "description": "Marks the given conversations as unread, so they're bold in the inbox again as a to-do. Takes thread ids from list-inbox; only the conversations asked for are touched, and any other selection is cleared first. The host asks the user before each run.",
+  "kind": "page",
+  "effects": ["submit"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-ids": { "type": "string", "description": "One or more conversation thread ids from list-inbox, separated by spaces or commas", "maxLength": 4000 }
+    },
+    "required": ["thread-ids"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "done": { "type": "boolean" },
+      "markedUnread": { "type": "array", "items": { "type": "string" } },
+      "notFound": { "type": "array", "items": { "type": "string" }, "description": "The thread ids that weren't in the inbox list" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every given conversation that was in the inbox is bold (unread) again, and the ones that weren't there are listed.",
+  "timeoutSeconds": 90
+}

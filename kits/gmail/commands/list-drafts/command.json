@@ -1,0 +1,36 @@
+{
+  "name": "List drafts",
+  "description": "Lists the saved drafts, newest first: recipients, subject, snippet and when each was last touched. Use it to see what has been written but not sent, or to find a draft to finish by hand.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#drafts",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "max": { "type": "integer", "description": "The most drafts to return (default 50)", "minimum": 1, "default": 50 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "drafts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "recipients": { "type": "array", "items": { "type": "string" } },
+            "subject": { "type": "string" },
+            "snippet": { "type": "string" },
+            "date": { "type": "string", "description": "When the draft was last touched, as Drafts shows it" },
+            "link": { "type": "string", "description": "Where the draft opens" }
+          }
+        }
+      },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every draft in Drafts, up to max, is returned, or the note says the list may be incomplete or empty.",
+  "timeoutSeconds": 90
+}
