@@ -10,7 +10,9 @@ it shares the page's document but not its scripts' variables.
 
 from __future__ import annotations
 
+import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -51,7 +53,8 @@ def profile_folder_for(browser_choice: str, profile_argument: Path | None) -> Pa
 
 def launch_browser(playwright, browser_choice: str, profile_argument: Path | None, headless: bool):
     """A persistent context on the kit-development profile. The same options every time, so a sign-in made in one
-    session is read in the next (Playwright's mock keychain is kept on purpose: the profile is only ever opened here)."""
+    session is read in the next. The profile keeps the system keychain (Playwright's mock keychain is turned off), so
+    a sign-in made in a plain Chrome window (scripts/try-page.py --sign-in) is readable here too."""
     profile_folder = profile_folder_for(browser_choice, profile_argument)
     try:
         return playwright.chromium.launch_persistent_context(
@@ -60,6 +63,7 @@ def launch_browser(playwright, browser_choice: str, profile_argument: Path | Non
             headless=headless,
             viewport=None,
             chromium_sandbox=True,  # keeps Playwright from adding --no-sandbox, which Chrome warns about
+            ignore_default_args=["--password-store=basic", "--use-mock-keychain"],
             args=["--no-first-run", "--no-default-browser-check"],
         )
     except Exception as launch_error:  # Playwright raises its own Error type
@@ -69,6 +73,38 @@ def launch_browser(playwright, browser_choice: str, profile_argument: Path | Non
         elif browser_choice == "chromium":
             message += " (run .venv/bin/playwright install chromium first)"
         sys.exit(f"Couldn't start the browser: {message}")
+
+
+def plain_chrome_is_running(profile_folder: Path) -> bool:
+    """True while a Chrome window opened by hand on this profile folder is still open."""
+    marker = f"--user-data-dir={profile_folder}"
+    running_processes = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True).stdout
+    return any(marker in line and "--type=" not in line for line in running_processes.splitlines())
+
+
+def open_browser_for_sign_in(profile_folder: Path, address: str, browser_choice: str = "chrome") -> None:
+    """Opens the kit-development profile in a plain Chrome window, not driven by Playwright, and waits until it is
+    closed. Some sites (Google's sign-in, for one) refuse to sign in a browser automation tools launched; a window
+    opened by hand signs in normally, and the profile keeps the session for launch_browser afterwards."""
+    if browser_choice != "chrome":
+        sys.exit("--sign-in by hand needs --browser chrome: sites like Google refuse sign-in in Playwright's Chromium.")
+    if sys.platform != "darwin":
+        sys.exit(
+            f"Signing in by hand is written for macOS here. Open Chrome yourself with --user-data-dir={profile_folder}, "
+            f"sign in at {address}, and close it."
+        )
+    subprocess.run(
+        [
+            "open", "-na", "Google Chrome", "--args",
+            f"--user-data-dir={profile_folder}", "--no-first-run", "--no-default-browser-check", address,
+        ],
+        check=False,
+    )
+    start_deadline = time.monotonic() + 30
+    while time.monotonic() < start_deadline and not plain_chrome_is_running(profile_folder):
+        time.sleep(0.5)
+    while plain_chrome_is_running(profile_folder):
+        time.sleep(1)
 
 
 def first_page(browser_context):

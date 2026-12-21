@@ -147,20 +147,16 @@ def note(message: str) -> None:
 
 
 def sign_in(kit_slug: str, arguments) -> None:
-    from kit_browser import first_page, launch_browser, require_playwright, wait_until_closed
+    from kit_browser import open_browser_for_sign_in, profile_folder_for
 
     kit_document = load_kit_document(kit_slug)
     kit_sites = kit_document.get("targets", {}).get("sites", [])
     if not kit_sites:
         stop(f"kits/{kit_slug} lists no sites")
-    sync_playwright = require_playwright()
-    with sync_playwright() as playwright:
-        browser_context = launch_browser(playwright, arguments.browser, arguments.profile, headless=False)
-        first_page(browser_context).goto(f"https://{kit_sites[0]}/")
-        note(f"Sign in to {', '.join(kit_sites)} in the window that opened, then close it. The kit-development profile "
-             "keeps you signed in for --run and inspect-page.py.")
-        wait_until_closed(browser_context)
-        browser_context.close()
+    profile_folder = profile_folder_for(arguments.browser, arguments.profile)
+    note(f"Sign in to {', '.join(kit_sites)} in the window that opened, then close it. The kit-development profile "
+         "keeps you signed in for --run and inspect-page.py.")
+    open_browser_for_sign_in(profile_folder, f"https://{kit_sites[0]}/", arguments.browser)
 
 
 def run_in_browser(kit_slug: str, command_slug: str, kit_document: dict, command_document: dict, page_code: str,
