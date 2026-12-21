@@ -20,6 +20,17 @@ The kits that come with elfhub itself (Chrome, which loads elfhub's browser exte
 app and change only with elfhub's own releases. elfhub ignores a kit here named like one of them, and the index tool won't
 list one.
 
+## Writing kits: the Kit Spec
+
+How to write a kit — its files, its commands, the page helpers, the safety rules and a guide with worked examples — is
+described in the open **[Kit Spec](https://github.com/eshan-chawla/kits-spec)**, written so that other apps can run the
+same kits. A Kit Spec kit is an [Agent Skill](https://agentskills.io) with an optional `kit.json`, so it also works as a
+plain skill in apps that know nothing about kits.
+
+The kits here are still in elfhub's current format (`KIT.md` and `COMMAND.md`), the one elfhub runs today; the spec's
+[elfhub profile](https://github.com/eshan-chawla/kits-spec/blob/main/spec/elfhub-profile.md) describes it and maps it to
+the spec. This registry moves to the Kit Spec format with the elfhub release that reads it, planned for 0.3.0.
+
 ## What's here
 
 | Path | What it is |
