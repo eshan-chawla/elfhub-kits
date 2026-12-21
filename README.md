@@ -18,6 +18,7 @@ can use them, and any agent that reads skills can follow their instructions.
 | `packages/<slug>-<version>.kit` | Built from `kits/` by the build, one per version, never edited or rewritten. This is what elfhub downloads. |
 | `index.json` | The registry elfhub reads: every kit's current package with its size and SHA-256. Written by the build. |
 | `scripts/build.py` | Checks every kit, builds missing packages and writes `index.json`. |
+| `scripts/try-page.py`, `scripts/try-terminal.py` | Try a page or terminal command without elfhub (`page-stand-in.js` is the stand-in `kit` object). |
 | `schemas/` | The Kit Spec 0.1 JSON Schemas, copied from the spec (commit `3694f7f`). |
 | `.github/workflows/check.yml` | Runs the check on every push and pull request. |
 | `AGENTS.md` | Instructions for coding agents writing kits here (`CLAUDE.md` points to it). |
@@ -29,7 +30,20 @@ can use them, and any agent that reads skills can follow their instructions.
    here, to `kits/<slug>/`.
 2. To change a kit, edit its files and **raise `version` in its `kit.json`**. elfhub updates a kit only when its version
    goes up, and the build refuses a kit whose files changed while its version didn't.
-3. Build:
+3. Try each command without elfhub (standard Python, no setup):
+
+   ```bash
+   python3 scripts/try-page.py <kit> <command> --input name=value        # page commands
+   python3 scripts/try-terminal.py <kit> <command> --input name=value    # terminal commands
+   ```
+
+   `try-page.py` puts a stand-in for the host's `kit` object, the command's `run.js` and your inputs into one snippet on
+   your clipboard and says which page to open: paste it into DevTools › Console there, signed in if the site needs it,
+   and the result prints in the console. It runs only on the kit's sites and refuses code the Kit Spec forbids.
+   `try-terminal.py` runs `run.sh` as a host would (an empty scratch folder, only `KIT_INPUT_*` and a few basic
+   variables, stopped at the timeout) and shows the result. Screen and agent commands need a host such as elfhub. A
+   command that works here can still fail in a host, so run it in one before publishing.
+4. Build:
 
    ```bash
    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
@@ -39,7 +53,7 @@ can use them, and any agent that reads skills can follow their instructions.
    It checks every kit against the Kit Spec (schemas, names, effects, the page-code rules) and stops on any problem.
    Then it builds `packages/<slug>-<version>.kit` for each new version and rewrites `index.json`. Lines starting with
    `review` aren't errors: they point a reviewer at code that needs a careful look.
-4. Commit the kit folder, its new package and `index.json` together. `.venv/bin/python scripts/build.py --check`
+5. Commit the kit folder, its new package and `index.json` together. `.venv/bin/python scripts/build.py --check`
    changes nothing and says whether everything matches; CI runs it.
 
 ## Proposing a kit
@@ -59,7 +73,8 @@ So:
 1. Read every file of the kit in the pull request. Look for anything that isn't what its descriptions say, reaches the
    network, touches more than its site or app, or has effects its `kit.json` doesn't declare. Read the build's
    `review` lines.
-2. Run it in elfhub before merging.
+2. Try it (`scripts/try-page.py`, `scripts/try-terminal.py`; read `run.sh` first, since it runs as you), and run it in
+   elfhub before merging.
 3. Merge only when the check is green. Keep two-factor authentication on for this account, and don't give others
    write access lightly.
 

@@ -39,8 +39,15 @@ except ImportError:
         "then run .venv/bin/python scripts/build.py"
     )
 
-REPOSITORY_FOLDER = Path(__file__).resolve().parent.parent
-KITS_FOLDER = REPOSITORY_FOLDER / "kits"
+from kit_common import (
+    KITS_FOLDER,
+    REPOSITORY_FOLDER,
+    SHELL_FORBIDDEN_PATTERNS,
+    SHELL_NETWORK_PATTERN,
+    forbidden_page_code_findings,
+    review_page_code_findings,
+)
+
 PACKAGES_FOLDER = REPOSITORY_FOLDER / "packages"
 SCHEMAS_FOLDER = REPOSITORY_FOLDER / "schemas"
 INDEX_FILE = REPOSITORY_FOLDER / "index.json"
@@ -63,47 +70,6 @@ CODE_FILE_FOR_KIND = {"page": "run.js", "terminal": "run.sh", "screen": "run.sh"
 
 # A package's files all have this time, so building the same files gives the same bytes.
 FIXED_ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
-
-# Page code MUST NOT do these (page-runtime.md §3). Each is (what the rule forbids, pattern).
-PAGE_CODE_FORBIDDEN_PATTERNS = [
-    ("reaches the network (fetch)", r"\bfetch\s*\("),
-    ("reaches the network (XMLHttpRequest)", r"\bXMLHttpRequest\b"),
-    ("reaches the network (WebSocket)", r"\bWebSocket\b"),
-    ("reaches the network (EventSource)", r"\bEventSource\b"),
-    ("reaches the network (sendBeacon)", r"\bsendBeacon\b"),
-    ("reaches the network (RTCPeerConnection)", r"\bRTCPeerConnection\b"),
-    ("loads code (importScripts)", r"\bimportScripts\b"),
-    ("loads code (dynamic import)", r"\bimport\s*\("),
-    ("runs text as code (eval)", r"\beval\s*\("),
-    ("runs text as code (Function)", r"\bFunction\s*\("),
-    ("runs text as code (a timer given a string)", r"\bset(Timeout|Interval)\s*\(\s*[\"'`]"),
-    ("reads cookies", r"\.\s*cookie\b"),
-    ("decodes hidden content (atob)", r"\batob\s*\("),
-    ("decodes hidden content (unescape)", r"\bunescape\s*\("),
-    ("decodes hidden content (fromCharCode)", r"\bfromCharCode\b"),
-    (
-        "reaches a forbidden name through a string",
-        r"\[\s*[\"'`](fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|eval|Function|cookie|atob|unescape|"
-        r"fromCharCode|importScripts)[\"'`]\s*\]",
-    ),
-]
-
-# Page code SHOULD avoid these (page-runtime.md §3): shown to the reviewer, not refused.
-PAGE_CODE_REVIEW_PATTERNS = [
-    ("reads the site's stored data", r"\b(localStorage|sessionStorage|indexedDB)\b"),
-    ("goes to another address", r"\blocation\s*(=[^=]|\.assign\b|\.replace\b)|\bwindow\.open\s*\("),
-    ("submits a form (needs the submit effect)", r"\.(submit|requestSubmit)\s*\("),
-    ("touches a password, one-time-code or card field", r"password|one-time-code|cc-(number|csc|exp)"),
-]
-
-# Shell commands that reach the network need the network effect (Kit Spec §4.2).
-SHELL_NETWORK_PATTERN = r"\b(curl|wget|nc|ncat|ssh|scp|sftp|rsync|ftp|telnet)\b"
-# No kit here may shut down, restart, sleep or log out the computer.
-SHELL_FORBIDDEN_PATTERNS = [
-    ("shuts down, restarts or sleeps the computer", r"\b(shutdown|reboot|halt|pmset\s+sleepnow)\b"),
-    ("logs the user out or restarts", r"\blaunchctl\s+(bootout|reboot)\b|osascript.*(log out|restart|shut down)"),
-]
-
 
 class Problems:
     """Collects what is wrong (refused) and what a reviewer should look at (warnings)."""
@@ -219,14 +185,10 @@ def check_page_code(code_file: Path, where: str, declared_effects: set[str], pro
     page_code = code_file.read_text(encoding="utf-8")
     if len(page_code) > MAXIMUM_PAGE_CODE_CHARACTERS:
         problems.error(where, f"is {len(page_code)} characters; page code may be at most {MAXIMUM_PAGE_CODE_CHARACTERS}")
-    for rule_description, rule_pattern in PAGE_CODE_FORBIDDEN_PATTERNS:
-        if re.search(rule_pattern, page_code):
-            problems.error(where, f"page code {rule_description}, which the Kit Spec forbids")
-    for rule_description, rule_pattern in PAGE_CODE_REVIEW_PATTERNS:
-        if rule_description.startswith("submits a form") and "submit" in declared_effects:
-            continue
-        if re.search(rule_pattern, page_code, re.IGNORECASE):
-            problems.warning(where, f"page code {rule_description}: check it does only what its description says")
+    for rule_description in forbidden_page_code_findings(page_code):
+        problems.error(where, f"page code {rule_description}, which the Kit Spec forbids")
+    for rule_description in review_page_code_findings(page_code, declared_effects):
+        problems.warning(where, f"page code {rule_description}: check it does only what its description says")
 
 
 def check_shell_code(code_file: Path, where: str, declared_effects: set[str], problems: Problems) -> None:

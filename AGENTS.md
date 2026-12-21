@@ -32,8 +32,16 @@ https://github.com/eshan-chawla/kits-spec. Before writing or changing a kit, rea
    `## Commands` section listing every command by slug with its effects and how to do it by hand; safety notes),
    `kit.json` (every effect any command has) and each command's `command.json` and `run.js` / `run.sh` / `brief.md`.
 5. Run the build (below) and fix everything it reports; explain each `review` line in your summary.
-6. Test: run page code in the browser's DevTools with the stand-in `kit` object from the authoring guide §4, and in
-   elfhub when the user can run it. Say plainly what you couldn't test.
+6. Test without a host:
+   - **page:** `python3 scripts/try-page.py <kit> <command> --input name=value` copies a DevTools snippet (stand-in
+     `kit` object + `run.js` + inputs) and prints the page to open. You can't paste into the user's browser yourself:
+     give them the command and ask them to paste the snippet into DevTools › Console on that page and send you the
+     printed result. Use `--print` to see the snippet.
+   - **terminal:** `python3 scripts/try-terminal.py <kit> <command> --input name=value --yes` runs `run.sh` as a host
+     would and prints the result. Only run kits whose `run.sh` you've read.
+   - **screen, agent:** need a host (elfhub 0.3.0 and later).
+   Then test in elfhub when the user can. Try the edges from the authoring guide §4 (empty list, long list, signed
+   out, slow network). Say plainly what you couldn't test.
 
 ## Changing a kit
 
@@ -72,5 +80,8 @@ Commit the kit folder, its new package and `index.json` together.
 | `packages/` | Built packages, `<slug>-<version>.kit`, never rewritten |
 | `index.json` | The registry elfhub reads (Kit Spec `kit-registry` format), written by the build |
 | `scripts/build.py` | The check and build |
+| `scripts/try-page.py`, `scripts/try-terminal.py` | Try a page or terminal command without a host |
+| `scripts/page-stand-in.js` | The stand-in `kit` object try-page uses; keep it in line with the spec's page runtime |
+| `scripts/kit_common.py` | Rules and input handling the scripts share |
 | `schemas/` | Kit Spec 0.1 JSON Schemas (copied from the spec) |
 | `.github/workflows/check.yml` | CI: `build.py --check` on every push and pull request |

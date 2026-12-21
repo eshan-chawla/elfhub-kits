@@ -16,5 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Compile the scripts
+        run: python -m py_compile scripts/*.py
       - name: Check every kit, package and index.json
         run: python scripts/build.py --check
