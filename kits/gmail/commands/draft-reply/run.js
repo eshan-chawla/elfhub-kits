@@ -27,9 +27,9 @@ try {
 }
 
 const replyButtons = kit
-  .findAll('[role="button"][aria-label], [role="button"][data-tooltip]')
+  .findAll('button[aria-label], [role="button"][aria-label]')
   .filter((button) => {
-    const label = (button.getAttribute("aria-label") || button.getAttribute("data-tooltip") || "").trim();
+    const label = (button.getAttribute("aria-label") || "").trim();
     return /^reply$/i.test(label) && visible(button);
   });
 const replyButton = replyButtons[replyButtons.length - 1];

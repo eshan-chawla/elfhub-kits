@@ -1,4 +1,4 @@
-// Opens one conversation, clicks Forward and fills the recipient and a note. Nothing is sent.
+// Opens one conversation, clicks Forward in the message menu and fills the recipient and a note. Nothing is sent.
 const MSG = 'div[role="main"] div[data-legacy-message-id], div[role="main"] div.adn';
 
 function visible(element) {
@@ -35,25 +35,43 @@ try {
   );
 }
 
-const forwardButtons = kit
-  .findAll('[role="button"][aria-label], [role="button"][data-tooltip]')
-  .filter((button) => {
-    const label = (button.getAttribute("aria-label") || button.getAttribute("data-tooltip") || "").trim();
-    return /^forward$/i.test(label) && visible(button);
-  });
-const forwardButton = forwardButtons[forwardButtons.length - 1];
-if (!forwardButton) {
-  throw new Error("The Forward button wasn't found: check that Gmail's interface language is English.");
+const moreButtons = kit
+  .findAll('div[role="main"] button[aria-label], div[role="main"] [role="button"][aria-label]')
+  .filter((button) => /^more message options$/i.test((button.getAttribute("aria-label") || "").trim()) && visible(button));
+const moreButton = moreButtons[moreButtons.length - 1];
+if (!moreButton) {
+  throw new Error(
+    "The More message options button wasn't found: check that Gmail's interface language is English."
+  );
 }
-forwardButton.click();
+moreButton.click();
+
+let forwardItem = null;
+{
+  const deadline = Date.now() + 5000;
+  while (!forwardItem && Date.now() < deadline) {
+    forwardItem =
+      kit
+        .findAll('[role="menuitem"], .J-N-Jz, span.ams')
+        .find((element) => visible(element) && kit.text(element) === "Forward") || null;
+    if (!forwardItem) await kit.sleep(150);
+  }
+}
+if (!forwardItem) throw new Error("The Forward option wasn't found in the message menu.");
+forwardItem.click();
 
 let toField = null;
-try {
-  toField = await kit.waitFor('div[role="dialog"] textarea[name="to"]', 10000);
-} catch (waitingError) {
-  throw new Error("The forward window didn't open.");
+{
+  const deadline = Date.now() + 10000;
+  while (!toField && Date.now() < deadline) {
+    toField =
+      kit
+        .findAll('input[aria-label="To recipients"]')
+        .find((element) => visible(element) && !element.closest('div[role="dialog"]')) || null;
+    if (!toField) await kit.sleep(200);
+  }
 }
-const dialog = toField.closest('div[role="dialog"]');
+if (!toField) throw new Error("The forward box didn't open.");
 
 const filled = [];
 const leftForTheUser = [];
@@ -68,9 +86,15 @@ if (kit.inputs.to) {
 }
 
 if (kit.inputs.body) {
-  const bodyField = Array.from(dialog.querySelectorAll('div[role="textbox"]')).find(
-    (element) => /message body/i.test(element.getAttribute("aria-label") || "")
-  );
+  let bodyField = null;
+  const bodyDeadline = Date.now() + 5000;
+  while (!bodyField && Date.now() < bodyDeadline) {
+    bodyField =
+      kit
+        .findAll('div[role="textbox"][aria-label*="Message Body"]')
+        .find((element) => visible(element) && !element.closest('div[role="dialog"]')) || null;
+    if (!bodyField) await kit.sleep(150);
+  }
   if (bodyField) {
     typeInto(bodyField, kit.inputs.body, true);
     if (bodyField.textContent.includes(String(kit.inputs.body).slice(0, 80))) {
@@ -87,6 +111,6 @@ return {
   filled,
   leftForTheUser,
   note:
-    "The forward is drafted in the open compose window, with the quoted conversation below; nothing has been sent. " +
-    "Run send-new-message to send it.",
+    "The forward is drafted in the open conversation, with the quoted message below the note; nothing has been sent. " +
+    "Run send-reply to send it.",
 };

@@ -10,12 +10,11 @@ function conversationRows() {
 }
 
 function threadIdOf(row) {
-  const legacy = row.getAttribute("data-legacy-thread-id");
-  if (legacy) return legacy;
-  const link = Array.from(row.querySelectorAll('a[href^="#"]')).find((a) =>
-    /^#(inbox|search|all|label|starred|snoozed|sent|important|drafts|spam|trash)\//i.test(a.getAttribute("href") || "")
-  );
-  return link ? link.getAttribute("href").split("/").filter(Boolean).pop() || "" : "";
+  const holder = row.querySelector("[data-legacy-thread-id]");
+  if (holder) return holder.getAttribute("data-legacy-thread-id") || "";
+  const newer = row.querySelector("[data-thread-id]");
+  if (newer) return (newer.getAttribute("data-thread-id") || "").replace(/^#thread-f:/, "");
+  return "";
 }
 
 function starLabel(row) {

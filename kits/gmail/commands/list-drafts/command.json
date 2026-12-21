@@ -20,11 +20,12 @@
         "items": {
           "type": "object",
           "properties": {
+            "threadId": { "type": "string", "description": "The draft conversation's id" },
             "recipients": { "type": "array", "items": { "type": "string" } },
             "subject": { "type": "string" },
             "snippet": { "type": "string" },
             "date": { "type": "string", "description": "When the draft was last touched, as Drafts shows it" },
-            "link": { "type": "string", "description": "Where the draft opens" }
+            "link": { "type": "string", "description": "The draft conversation's address" }
           }
         }
       },

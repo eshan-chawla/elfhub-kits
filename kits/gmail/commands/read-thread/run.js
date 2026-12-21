@@ -19,6 +19,22 @@ try {
   );
 }
 
+// Expand every message in the thread so the collapsed ones' bodies can be read too.
+const expandAll = kit
+  .findAll('div[role="main"] button[aria-label], div[role="main"] [role="button"][aria-label]')
+  .find((button) => /^expand all$/i.test((button.getAttribute("aria-label") || "").trim()) && button.offsetParent);
+if (expandAll) {
+  expandAll.click();
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const collapsed = kit
+      .findAll('div[role="main"] button[aria-label]')
+      .some((button) => /^collapse all$/i.test((button.getAttribute("aria-label") || "").trim()));
+    if (collapsed) break;
+    await kit.sleep(200);
+  }
+}
+
 let messages = kit.findAll('div[role="main"] div[data-legacy-message-id]');
 if (!messages.length) messages = kit.findAll('div[role="main"] div.adn');
 if (!messages.length) {
@@ -38,7 +54,7 @@ for (const message of messages) {
     ? senderSpan.getAttribute("name") || (senderSpan.textContent || "").trim()
     : "";
   const email = senderSpan ? senderSpan.getAttribute("email") || "" : "";
-  const dated = message.querySelector(".gk, .g3, span[title]");
+  const dated = message.querySelector(".g3") || message.querySelector(".gk") || message.querySelector("span[title]");
   const date = dated ? kit.text(dated) : "";
   const bodyElement = message.querySelector(".a3s");
   let body = bodyElement ? kit.text(bodyElement) : "";
@@ -57,7 +73,7 @@ const result = { subject, count: out.length, messages: out };
 const notes = [];
 if (truncated) notes.push("long messages were cut to their first 4,000 characters");
 if (missingBodies) {
-  notes.push(missingBodies + " message(s) had no readable text: they may be collapsed in the thread or still loading");
+  notes.push(missingBodies + " message(s) had no readable text: they may still be loading or trimmed by Gmail");
 }
 if (notes.length) result.note = notes.join("; ");
 return result;

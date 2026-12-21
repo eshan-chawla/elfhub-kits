@@ -3,14 +3,22 @@ function visible(element) {
   return Boolean(element.offsetParent || element.getClientRects().length);
 }
 
-const dialogs = kit.findAll('div[role="dialog"]').filter(
-  (dialog) =>
-    visible(dialog) && dialog.querySelector('[role="button"][aria-label^="Send"], [role="button"][data-tooltip^="Send"]')
-);
-const dialog = dialogs[dialogs.length - 1];
+let dialog = null;
+{
+  const deadline = Date.now() + 3000;
+  while (!dialog && Date.now() < deadline) {
+    dialog =
+      kit.findAll('div[role="dialog"]').filter(
+        (candidate) =>
+          visible(candidate) &&
+          candidate.querySelector('[role="button"][aria-label^="Send"], [role="button"][data-tooltip^="Send"]')
+      ).pop() || null;
+    if (!dialog) await kit.sleep(150);
+  }
+}
 if (!dialog) {
   throw new Error(
-    "No compose window with a draft is open: run draft-new-message (or draft-forward) first, and keep the window open."
+    "No compose window with a draft is open: run draft-new-message first, and keep the window open."
   );
 }
 
@@ -27,9 +35,10 @@ if (sendButton.getAttribute("aria-disabled") === "true") {
 const expected = kit.inputs.to ? String(kit.inputs.to).trim() : "";
 if (expected) {
   const chips = Array.from(dialog.querySelectorAll("span[email]"))
+    .filter(visible)
     .map((span) => span.getAttribute("email") || "")
     .filter(Boolean);
-  const toField = dialog.querySelector('textarea[name="to"]');
+  const toField = dialog.querySelector('input[aria-label="To recipients"]');
   const typed = toField ? toField.value || "" : "";
   const addresses = expected
     .split(/[,;]+/)

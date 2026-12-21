@@ -18,15 +18,16 @@ own account.
 
 ## Commands
 
-- `list-inbox` (read, navigate): the inbox's conversations, newest first — sender(s), subject, snippet, date, unread
-  flag, paper-clip flag, and the `threadId` the other commands take. `unread-only` keeps just the unread ones. By hand:
-  open Gmail and skim the list; unread conversations are bold.
+- `list-inbox` (read, navigate): the inbox's newest conversations — sender(s), subject, snippet, date, unread
+  flag, paper-clip flag, and the `threadId` the other commands take. `unread-only` keeps just the unread ones. Gmail
+  shows 50 at a time; `pageTotal` and a `note` say when older mail exists. By hand: open Gmail and skim the list;
+  unread conversations are bold.
 - `search-messages` (read, navigate): what Gmail's search finds for a query, newest first, with the same fields as
   `list-inbox`. Gmail's operators work (`from:someone`, `is:unread`, `has:attachment`, `larger:10MB`, `label:name`…).
   By hand: type the query into Gmail's search box.
 - `read-thread` (read, navigate): one conversation, opened from its `threadId` — subject and every message's sender,
-  email, date, body text (long messages cut at 4,000 characters) and attachment names. By hand: open the conversation
-  and read it; older messages may be collapsed — click one to expand it.
+  email, date, body text (long messages cut at 4,000 characters) and attachment names. Collapsed messages are expanded
+  first. By hand: open the conversation and read it; older messages may be collapsed — click one to expand it.
 - `list-labels` (read, navigate): the views (Inbox, Starred, Sent…) and labels in the left menu, with unread counts
   where Gmail shows them. By hand: read the left menu.
 - `list-drafts` (read, navigate): saved drafts, newest first — recipients, subject, snippet, date. By hand: open
@@ -36,14 +37,14 @@ own account.
   `send-new-message`. By hand: click Compose and fill the fields.
 - `draft-reply` (fill, navigate): opens a conversation, clicks Reply and types the reply text, without sending. The
   draft stays open in the conversation for `send-reply`. By hand: open the conversation, click Reply, type the reply.
-- `draft-forward` (fill, navigate): opens a conversation, clicks Forward and fills the recipient and a note above the
-  quoted message, without sending. The compose window stays open for `send-new-message`. By hand: open the
-  conversation, click Forward, fill To and a note.
-- `send-new-message` (message): sends the draft open in the compose window (from `draft-new-message` or
-  `draft-forward`). If input `to` is given, it refuses to send unless the draft is addressed to that address. By hand:
-  click Send.
-- `send-reply` (message): sends the reply drafted in the open conversation (from `draft-reply`). If input `thread-id`
-  is given, it refuses to send unless that conversation is the one open. By hand: click Send under the reply.
+- `draft-forward` (fill, navigate): opens a conversation, clicks Forward in the message menu (⋯) and fills the
+  recipient and a note above the quoted message, without sending. The forward stays open in the conversation for
+  `send-reply`. By hand: open the conversation, open the message's ⋯ menu, click Forward, fill To and a note.
+- `send-new-message` (message): sends the draft open in the compose window (from `draft-new-message`). If input `to`
+  is given, it refuses to send unless the draft is addressed to that address. By hand: click Send.
+- `send-reply` (message): sends the reply or forward drafted in the open conversation (from `draft-reply` or
+  `draft-forward`). If input `thread-id` is given, it refuses to send unless that conversation is the one open. By
+  hand: click Send under the drafted message.
 - `archive-threads` (submit): archives the given conversations out of the inbox; they stay in All Mail and search.
   By hand: tick the conversations' checkboxes and click the Archive button.
 - `trash-threads` (delete): moves the given conversations to Trash, where Gmail deletes them after 30 days. By hand:
@@ -65,8 +66,9 @@ then archive from a fresh `list-inbox`.
   in and the wrong one is first, sign the others out of this window or move the account that matters to the top.
 - The commands find buttons and fields by their **English** labels (Archive, Mark as read, Reply…), matching Gmail's
   interface language setting.
-- Gmail shows the inbox up to a hundred conversations at a time; list commands load what's there and say in a `note`
-  when a list may be incomplete. Long lists take a few seconds to load.
+- Gmail shows the inbox and search results 50 conversations at a time. `list-inbox` returns that newest page and says
+  in `pageTotal` and a `note` when there is older mail; reach older conversations with `search-messages` (`from:`,
+  `after:`, `before:`, `label:`, `subject:`).
 - `read-thread` opens conversations from All Mail, so it reaches inbox, archived and sent mail; conversations in Spam
   or Trash may not open — find them with `search-messages` and read them by hand.
 - Attaching files to a message isn't supported by these commands; if the user wants an attachment, the draft is left

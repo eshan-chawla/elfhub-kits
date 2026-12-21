@@ -10,8 +10,8 @@
       "description": "Reads and organizes your Gmail: the inbox, search, threads, labels and drafts; drafts and sends replies, forwards and new messages as separate, confirmed steps.",
       "version": "1.0.0",
       "file": "packages/gmail-1.0.0.kit",
-      "size": 80797,
-      "sha256": "adb6de69ecc0c83b14a31ec5b89e152daa3f5ce44a95e4cadc22a3bf004b4a0e",
+      "size": 86582,
+      "sha256": "423f1ab9ff7534b64d9ac0c65c327521a35456cd71db3a0ee9c4ffd12076263e",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

@@ -1,6 +1,6 @@
 {
   "name": "Draft forward",
-  "description": "Opens one conversation, clicks Forward and fills the recipient and a note above the quoted message, without sending. The compose window stays open for send-new-message. Use it when the user wants to pass a conversation on.",
+  "description": "Opens one conversation, clicks Forward in the message menu and fills the recipient and a note above the quoted message, without sending. The forward stays open in the conversation for send-reply. Use it when the user wants to pass a conversation on.",
   "kind": "page",
   "effects": ["fill", "navigate"],
   "page": "https://mail.google.com/mail/u/0/#all/{thread-id}",

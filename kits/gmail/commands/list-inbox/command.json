@@ -1,6 +1,6 @@
 {
   "name": "List inbox",
-  "description": "Lists the conversations in the inbox, newest first: sender(s), subject, snippet, date, whether it's unread or has attachments, and the thread id the kit's other commands take. With unread-only it lists just what's unread. Use it to see what's in the inbox or what's waiting for an answer.",
+  "description": "Lists the conversations in the inbox, newest first: sender(s), subject, snippet, date, whether it's unread or has attachments, and the thread id the kit's other commands take. With unread-only it lists just what's unread. Gmail shows the inbox 50 at a time: the result is the newest page, with pageTotal and a note when older mail exists to reach with search-messages.",
   "kind": "page",
   "effects": ["read", "navigate"],
   "page": "https://mail.google.com/mail/u/0/#inbox",
@@ -16,6 +16,7 @@
     "type": "object",
     "properties": {
       "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many conversations Gmail says the inbox holds, when it shows a total" },
       "threads": {
         "type": "array",
         "items": {

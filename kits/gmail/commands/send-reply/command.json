@@ -1,6 +1,6 @@
 {
   "name": "Send reply",
-  "description": "Sends the reply drafted in the open conversation (the one draft-reply typed). The host asks the user before every run. If input thread-id is given, it refuses to send unless that conversation is the one open.",
+  "description": "Sends the reply or forward drafted in the open conversation (the one draft-reply or draft-forward left ready). The host asks the user before every run. If input thread-id is given, it refuses to send unless that conversation is the one open.",
   "kind": "page",
   "effects": ["message"],
   "inputSchema": {
@@ -17,6 +17,6 @@
       "note": { "type": "string", "description": "Present when sending couldn't be confirmed" }
     }
   },
-  "doneWhen": "The reply box's Send button was clicked and the box closed, or the result says it didn't.",
+  "doneWhen": "The conversation's Send button was clicked and the box closed, or the result says it didn't.",
   "timeoutSeconds": 60
 }

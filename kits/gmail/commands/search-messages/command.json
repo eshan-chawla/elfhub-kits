@@ -1,6 +1,6 @@
 {
   "name": "Search messages",
-  "description": "Searches mail with Gmail's own search and lists what it finds, newest first, with the same fields as list-inbox (sender(s), subject, snippet, date, unread, attachments, thread id). Gmail's search operators work: from:someone, is:unread, has:attachment, larger:10MB, label:name, after:2026/1/1. Use it to find conversations anywhere in the account, not just the inbox.",
+  "description": "Searches mail with Gmail's own search and lists what it finds, newest first, with the same fields as list-inbox (sender(s), subject, snippet, date, unread, attachments, thread id). Gmail's search operators work: from:someone, is:unread, has:attachment, larger:10MB, label:name, after:2026/1/1. Results come 50 at a time; the note says when there is more and how to narrow the search. Use it to find conversations anywhere in the account, not just the inbox.",
   "kind": "page",
   "effects": ["read", "navigate"],
   "page": "https://mail.google.com/mail/u/0/#search/{query}",

@@ -6,30 +6,35 @@ function conversationRows() {
 }
 
 function threadIdOf(row) {
-  const legacy = row.getAttribute("data-legacy-thread-id");
-  if (legacy) return legacy;
-  const link = Array.from(row.querySelectorAll('a[href^="#"]')).find((a) =>
-    /^#(inbox|search|all|label|starred|snoozed|sent|important|drafts|spam|trash)\//i.test(a.getAttribute("href") || "")
-  );
-  return link ? link.getAttribute("href").split("/").filter(Boolean).pop() || "" : "";
+  const holder = row.querySelector("[data-legacy-thread-id]");
+  if (holder) return holder.getAttribute("data-legacy-thread-id") || "";
+  const newer = row.querySelector("[data-thread-id]");
+  if (newer) return (newer.getAttribute("data-thread-id") || "").replace(/^#thread-f:/, "");
+  return "";
 }
 
 function namesOf(row) {
-  const names = Array.from(row.querySelectorAll("span[email]"))
-    .map((span) => (span.textContent || "").trim())
-    .filter(Boolean);
-  if (names.length) return names;
-  const first = row.querySelector("td span");
-  return first && kit.text(first) ? [kit.text(first)] : [];
+  const spans = Array.from(row.querySelectorAll("span[email]"));
+  const visibleSpans = spans.filter((span) => span.offsetParent);
+  const picked = visibleSpans.length ? visibleSpans : spans;
+  const names = [];
+  const seenEmails = new Set();
+  for (const span of picked) {
+    const email = (span.getAttribute("email") || "").toLowerCase();
+    const name = (span.textContent || "").trim() || email;
+    const key = email || name;
+    if (!name || seenEmails.has(key)) continue;
+    seenEmails.add(key);
+    names.push(name);
+  }
+  return names;
 }
 
 function subjectOf(row) {
   const subject = row.querySelector("span.bog");
   if (subject) return kit.text(subject);
-  const link = Array.from(row.querySelectorAll('a[href^="#"]')).find((a) =>
-    /^#(inbox|search|all|label|starred|snoozed|sent|important|drafts|spam|trash)\//i.test(a.getAttribute("href") || "")
-  );
-  return link ? kit.text(link) : "";
+  const link = row.querySelector("div.xS");
+  return link ? kit.text(link).split(" - ")[0].trim() : "";
 }
 
 function snippetOf(row) {
@@ -38,16 +43,16 @@ function snippetOf(row) {
 }
 
 function dateOf(row) {
-  const dated = Array.from(row.querySelectorAll("span[title]")).find((span) =>
-    /\d/.test(span.getAttribute("title") || "")
-  );
+  const dated = row.querySelector("td.xW span[title]") || row.querySelector("span[title]");
   if (dated) return (dated.getAttribute("title") || "").trim();
-  const cell = row.querySelector("td.xW, span.xW");
+  const cell = row.querySelector("td.xW");
   return cell ? kit.text(cell) : "";
 }
 
 function hasAttachments(row) {
-  return Boolean(row.querySelector('[aria-label*="ttachment"], .yf'));
+  const cell = row.querySelector("td.yf");
+  if (cell && cell.querySelector("img, span, div, a")) return true;
+  return Boolean(row.querySelector('[aria-label*="ttachment"]'));
 }
 
 function isUnread(row) {
@@ -58,17 +63,17 @@ function isUnread(row) {
   return weight === "bold" || Number(weight) >= 600;
 }
 
+const max = Number(kit.inputs.max) || 50;
+
 let loaded = null;
 try {
   await kit.waitFor(ROW, 20000);
-  loaded = await kit.loadAll(ROW);
+  loaded = await kit.loadAll(ROW, { maxItems: max });
 } catch (waitingError) {
   const main = kit.find('div[role="main"]');
   if (main && kit.text(main)) return { count: 0, threads: [], note: "no conversations matched this search" };
   throw new Error("The search results didn't appear: are you signed in to Gmail in this window?");
 }
-
-const max = Number(kit.inputs.max) || 50;
 
 const seen = new Set();
 const threads = [];
@@ -85,15 +90,29 @@ for (const row of conversationRows()) {
     snippet: snippetOf(row),
     date: dateOf(row),
     attachments: hasAttachments(row),
-    link: threadId ? new URL("#all/" + threadId, location.origin).href : "",
+    link: threadId ? new URL("#all/" + threadId, location.href).href : "",
   });
   if (threads.length >= max) break;
 }
 
 const result = { count: threads.length, threads };
+const footerText = kit.text(kit.find('[aria-label="Show more messages"]'));
+const totalMatch = footerText.match(/\bof\s+([\d,]+)/i);
+const olderPage = kit
+  .findAll('[aria-label="Older"]')
+  .some(
+    (button) =>
+      Boolean(button.offsetParent || button.getClientRects().length) &&
+      button.getAttribute("aria-disabled") !== "true"
+  );
+const moreThanShown =
+  olderPage || /of many/i.test(footerText) || Boolean(totalMatch && Number(totalMatch[1].replace(/,/g, "")) > threads.length);
 if (!threads.length) {
   result.note = "no conversations matched this search";
-} else if (loaded && loaded.complete === false) {
-  result.note = "list may be incomplete: " + loaded.reason;
+} else if (threads.length < max && moreThanShown) {
+  result.note =
+    "this is the first page of results Gmail shows (up to 50 at a time); narrow the search (from:, after:, before:, subject:) to reach the rest";
+} else if (loaded && loaded.complete === false && threads.length < max) {
+  result.note = "list may be incomplete: loaded " + threads.length + (loaded.reason ? " (" + loaded.reason + ")" : "");
 }
 return result;
