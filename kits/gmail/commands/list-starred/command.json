@@ -1,0 +1,40 @@
+{
+  "name": "List starred",
+  "description": "Lists the starred conversations, newest first: sender(s), subject, snippet, date, unread flag, attachments, and the thread id the other commands take. Use it to review what the user flagged with a star. Gmail shows 50 at a time; the note says when older starred mail exists to reach with search-messages (is:starred).",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://mail.google.com/mail/u/0/#starred",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "max": { "type": "integer", "description": "The most conversations to return (default 50)", "minimum": 1, "default": 50 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many starred conversations Gmail says there are, when it shows a total" },
+      "threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "threadId": { "type": "string", "description": "The id read-thread and the organizing commands take" },
+            "unread": { "type": "boolean" },
+            "senders": { "type": "array", "items": { "type": "string" } },
+            "subject": { "type": "string" },
+            "snippet": { "type": "string" },
+            "date": { "type": "string", "description": "As Gmail shows it" },
+            "attachments": { "type": "boolean" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list is empty, may be incomplete, or has older pages" }
+    }
+  },
+  "doneWhen": "Every starred conversation, up to max, is returned with its thread id, or the note says the list is empty, incomplete or paged.",
+  "timeoutSeconds": 120
+}

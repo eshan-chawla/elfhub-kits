@@ -1,6 +1,6 @@
 ---
 name: gmail
-description: "Gmail (mail.google.com): see the inbox and what's unread, search all mail, read a conversation, list labels and drafts, draft new messages, replies and forwards, send them as a separate confirmed step, and organize the inbox by archiving, trashing, starring, marking read or unread. Use when the user wants to check, work through, answer or tidy their Gmail."
+description: "Gmail (mail.google.com): see the inbox, starred mail and what's unread, search all mail, read a conversation, list labels and drafts, draft new messages, replies and forwards, send them or a saved draft as a separate confirmed step, and organize the inbox by archiving, reporting spam, trashing, starring or unstarring, marking read or unread. Use when the user wants to check, work through, answer or tidy their Gmail."
 license: MIT
 compatibility: Commands need a Kit Spec host (such as elfhub); the instructions work in any agent that can use a browser.
 metadata:
@@ -22,6 +22,8 @@ own account.
   flag, paper-clip flag, and the `threadId` the other commands take. `unread-only` keeps just the unread ones. Gmail
   shows 50 at a time; `pageTotal` and a `note` say when older mail exists. By hand: open Gmail and skim the list;
   unread conversations are bold.
+- `list-starred` (read, navigate): the starred conversations, newest first, with the same fields as `list-inbox`. By
+  hand: open Starred in the left menu.
 - `search-messages` (read, navigate): what Gmail's search finds for a query, newest first, with the same fields as
   `list-inbox`. Gmail's operators work (`from:someone`, `is:unread`, `has:attachment`, `larger:10MB`, `label:name`…).
   By hand: type the query into Gmail's search box.
@@ -32,9 +34,9 @@ own account.
   where Gmail shows them. By hand: read the left menu.
 - `list-drafts` (read, navigate): saved drafts, newest first — recipients, subject, snippet, date. By hand: open
   Drafts in the left menu.
-- `draft-new-message` (fill, navigate): opens a compose window and fills To, Cc, Subject and the body from what's
-  given, without sending. Returns `filled` and `leftForTheUser`. The draft saves itself and stays open for
-  `send-new-message`. By hand: click Compose and fill the fields.
+- `draft-new-message` (fill, navigate): opens a compose window and fills To (each address becomes a recipient chip,
+  as when typed), Cc, Subject and the body from what's given, without sending. Returns `filled` and `leftForTheUser`.
+  The draft saves itself and stays open for `send-new-message`. By hand: click Compose and fill the fields.
 - `draft-reply` (fill, navigate): opens a conversation, clicks Reply and types the reply text, without sending. The
   draft stays open in the conversation for `send-reply`. By hand: open the conversation, click Reply, type the reply.
 - `draft-forward` (fill, navigate): opens a conversation, clicks Forward in the message menu (⋯) and fills the
@@ -45,8 +47,13 @@ own account.
 - `send-reply` (message): sends the reply or forward drafted in the open conversation (from `draft-reply` or
   `draft-forward`). If input `thread-id` is given, it refuses to send unless that conversation is the one open. By
   hand: click Send under the drafted message.
+- `send-draft` (message): opens one saved draft from Drafts (by its thread id from `list-drafts`) and sends it. Refuses
+  if the draft has no recipient, and if input `to` is given, refuses unless the draft is addressed to that address. By
+  hand: open Drafts, open the draft, read it over, click Send.
 - `archive-threads` (submit): archives the given conversations out of the inbox; they stay in All Mail and search.
   By hand: tick the conversations' checkboxes and click the Archive button.
+- `report-spam` (submit): reports the given conversations as spam and moves them out of the inbox into Spam. By hand:
+  tick the checkboxes and click Report spam.
 - `trash-threads` (delete): moves the given conversations to Trash, where Gmail deletes them after 30 days. By hand:
   tick the checkboxes and click Move to trash.
 - `mark-threads-read` (submit): marks the given conversations as read. By hand: tick the checkboxes and click Mark as
@@ -55,10 +62,12 @@ own account.
   checkboxes and click Mark as unread.
 - `star-threads` (submit): stars the given conversations to flag them for later; ones already starred are left alone
   and reported. By hand: click the star beside each conversation.
+- `unstar-threads` (submit): removes the star from the given conversations; ones not starred are left alone and
+  reported. By hand: click the filled star beside each conversation.
 
-`archive-threads`, `trash-threads`, `mark-threads-*` and `star-threads` act on the **inbox list**, so their thread ids
-come from `list-inbox` (run it again first if the inbox has moved on). To organize mail found by search, search first,
-then archive from a fresh `list-inbox`.
+`archive-threads`, `report-spam`, `trash-threads`, `mark-threads-*`, `star-threads` and `unstar-threads` act on the
+**inbox list**, so their thread ids come from `list-inbox` (run it again first if the inbox has moved on). To organize
+mail found by search, search first, then archive from a fresh `list-inbox`.
 
 ## About Gmail
 
@@ -72,7 +81,8 @@ then archive from a fresh `list-inbox`.
 - `read-thread` opens conversations from All Mail, so it reaches inbox, archived and sent mail; conversations in Spam
   or Trash may not open — find them with `search-messages` and read them by hand.
 - Attaching files to a message isn't supported by these commands; if the user wants an attachment, the draft is left
-  open and the user attaches the file themselves before sending.
+  open and the user attaches the file themselves before sending. Labels can be listed and searched (`label:name`) but
+  not applied yet; moving a conversation to a label is done by hand.
 - Gmail's terms: the kit reads and acts only on the user's own account, at a human pace, one conversation at a time;
   it never signs in for the user, never solves human-verification challenges, and must not be used for bulk mail or
   engagement automation.

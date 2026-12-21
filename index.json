@@ -7,11 +7,11 @@
     {
       "slug": "gmail",
       "name": "Gmail",
-      "description": "Reads and organizes your Gmail: the inbox, search, threads, labels and drafts; drafts and sends replies, forwards and new messages as separate, confirmed steps.",
-      "version": "1.0.0",
-      "file": "packages/gmail-1.0.0.kit",
-      "size": 86582,
-      "sha256": "423f1ab9ff7534b64d9ac0c65c327521a35456cd71db3a0ee9c4ffd12076263e",
+      "description": "Reads and organizes your Gmail: the inbox, starred mail, search, threads, labels and drafts; drafts and sends replies, forwards, new messages and saved drafts as separate, confirmed steps.",
+      "version": "1.1.0",
+      "file": "packages/gmail-1.1.0.kit",
+      "size": 111478,
+      "sha256": "5776efab5d9fe2fc8034de3d82956dab456db0114b29ba9e0ce87f43670e6935",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",
@@ -37,14 +37,18 @@
         "list-drafts",
         "list-inbox",
         "list-labels",
+        "list-starred",
         "mark-threads-read",
         "mark-threads-unread",
         "read-thread",
+        "report-spam",
         "search-messages",
+        "send-draft",
         "send-new-message",
         "send-reply",
         "star-threads",
-        "trash-threads"
+        "trash-threads",
+        "unstar-threads"
       ],
       "categories": [
         "email",

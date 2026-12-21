@@ -67,12 +67,46 @@ if (!dialog) throw new Error("The compose window didn't open properly.");
 const filled = [];
 const leftForTheUser = [];
 
+function recipientChips(scope) {
+  const input = scope.querySelector('input[aria-label="To recipients"]');
+  const listbox = input ? input.closest('[role="listbox"]') : null;
+  if (!listbox) return [];
+  return Array.from(listbox.querySelectorAll(".akl"))
+    .map((chip) => (chip.textContent || "").trim())
+    .filter(Boolean);
+}
+
 const toField = dialog.querySelector('input[aria-label="To recipients"]');
 if (kit.inputs.to) {
-  toField.focus();
-  setFieldValue(toField, kit.inputs.to);
-  if ((toField.value || "").includes(kit.inputs.to)) filled.push("to");
-  else leftForTheUser.push("to");
+  // Type each address and press Enter, as a person would, so Gmail turns it into a recipient chip.
+  const addresses = String(kit.inputs.to)
+    .split(/[,;]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const chipped = [];
+  for (const address of addresses) {
+    toField.focus();
+    const before = recipientChips(dialog).length;
+    document.execCommand("insertText", false, address);
+    await kit.sleep(300);
+    for (const type of ["keydown", "keyup"]) {
+      toField.dispatchEvent(
+        new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true })
+      );
+    }
+    const deadline = Date.now() + 2500;
+    while (Date.now() < deadline && recipientChips(dialog).length <= before) await kit.sleep(100);
+    if (recipientChips(dialog).some((chip) => chip.toLowerCase().includes(address.toLowerCase()))) {
+      chipped.push(address);
+    }
+  }
+  if (chipped.length === addresses.length) {
+    filled.push("to");
+  } else {
+    leftForTheUser.push(
+      "to (" + (addresses.length - chipped.length) + " address(es) didn't become a recipient: check them by hand)"
+    );
+  }
 } else {
   leftForTheUser.push("to");
 }

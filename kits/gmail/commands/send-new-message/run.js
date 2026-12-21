@@ -34,11 +34,13 @@ if (sendButton.getAttribute("aria-disabled") === "true") {
 
 const expected = kit.inputs.to ? String(kit.inputs.to).trim() : "";
 if (expected) {
-  const chips = Array.from(dialog.querySelectorAll("span[email]"))
-    .filter(visible)
-    .map((span) => span.getAttribute("email") || "")
-    .filter(Boolean);
   const toField = dialog.querySelector('input[aria-label="To recipients"]');
+  const listbox = toField ? toField.closest('[role="listbox"]') : null;
+  const chips = listbox
+    ? Array.from(listbox.querySelectorAll(".akl"))
+        .map((chip) => (chip.textContent || "").trim())
+        .filter(Boolean)
+    : [];
   const typed = toField ? toField.value || "" : "";
   const addresses = expected
     .split(/[,;]+/)
@@ -46,7 +48,7 @@ if (expected) {
     .filter(Boolean);
   const missing = addresses.filter(
     (address) =>
-      !chips.some((chip) => chip.toLowerCase() === address) && !typed.toLowerCase().includes(address)
+      !chips.some((chip) => chip.toLowerCase().includes(address)) && !typed.toLowerCase().includes(address)
   );
   if (missing.length) {
     throw new Error(

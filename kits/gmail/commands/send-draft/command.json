@@ -1,0 +1,24 @@
+{
+  "name": "Send draft",
+  "description": "Opens one saved draft from Drafts (by its thread id from list-drafts) and sends it. Refuses if the draft has no recipient, and if input to is given, refuses unless the draft is addressed to that address. The host asks the user before every run.",
+  "kind": "page",
+  "effects": ["message"],
+  "page": "https://mail.google.com/mail/u/0/#drafts",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-id": { "type": "string", "description": "The draft's thread id, from list-drafts", "maxLength": 128 },
+      "to": { "type": "string", "description": "Optional: the address the draft must be addressed to; sending is refused if the draft is addressed to someone else", "maxLength": 500 }
+    },
+    "required": ["thread-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "sent": { "type": "boolean" },
+      "note": { "type": "string", "description": "Present when sending couldn't be confirmed" }
+    }
+  },
+  "doneWhen": "The draft was opened, its recipient checked, its Send button clicked and the compose window closed, or the result says it didn't.",
+  "timeoutSeconds": 90
+}

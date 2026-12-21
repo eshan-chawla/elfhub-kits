@@ -1,0 +1,25 @@
+{
+  "name": "Report spam",
+  "description": "Reports the given conversations as spam and moves them out of the inbox into Spam. Takes thread ids from list-inbox. The host asks the user before each run.",
+  "kind": "page",
+  "effects": ["submit"],
+  "page": "https://mail.google.com/mail/u/0/#inbox",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread-ids": { "type": "string", "description": "One or more conversation thread ids from list-inbox, separated by spaces or commas", "maxLength": 4000 }
+    },
+    "required": ["thread-ids"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "done": { "type": "boolean" },
+      "reported": { "type": "array", "items": { "type": "string" }, "description": "The thread ids reported as spam" },
+      "notFound": { "type": "array", "items": { "type": "string" }, "description": "The thread ids that weren't in the inbox list" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every given conversation that was in the inbox was reported as spam (gone from the list), and the ones that weren't there are listed.",
+  "timeoutSeconds": 90
+}
