@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "LinkedIn",
+  "version": "1.0.0",
+  "description": "Reads LinkedIn for you, starting with the connection invitations waiting for you.",
+  "targets": { "sites": ["www.linkedin.com"] },
+  "effects": ["read", "navigate"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["social", "jobs"],
+  "requires": { "kinds": ["page"] }
+}

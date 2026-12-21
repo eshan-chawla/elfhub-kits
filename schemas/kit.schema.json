@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eshan-chawla/kits-spec/schemas/kit.schema.json",
+  "title": "kit.json (Kit Spec 0.1)",
+  "type": "object",
+  "required": ["kitSpec", "name", "version", "targets", "effects"],
+  "properties": {
+    "kitSpec": { "const": "0.1" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" },
+    "description": { "type": "string", "maxLength": 1024 },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+          },
+          "uniqueItems": true
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["platform", "id"],
+            "properties": {
+              "platform": { "enum": ["macos", "windows", "linux"] },
+              "id": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "anyOf": [
+        { "required": ["sites"], "properties": { "sites": { "minItems": 1 } } },
+        { "required": ["apps"], "properties": { "apps": { "minItems": 1 } } }
+      ],
+      "additionalProperties": false
+    },
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/effect" }
+    },
+    "publisher": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri" },
+        "domain": { "type": "string" }
+      }
+    },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "repository": { "type": "string", "format": "uri" },
+    "categories": { "type": "array", "items": { "type": "string" } },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": { "enum": ["page", "terminal", "screen", "agent", "chain"] },
+          "uniqueItems": true
+        }
+      }
+    }
+  },
+  "patternProperties": { "^x-": {} },
+  "additionalProperties": false,
+  "$defs": {
+    "effect": {
+      "enum": [
+        "read", "navigate", "fill", "submit", "upload", "download", "local-files", "network",
+        "publish", "message", "purchase", "delete", "account"
+      ]
+    }
+  }
+}

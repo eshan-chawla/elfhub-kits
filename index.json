@@ -1,18 +1,37 @@
 {
-  "format" : "com.elfhub.kit-registry",
-  "formatVersion" : 1,
-  "kits" : [
+  "format": "kit-registry",
+  "formatVersion": 1,
+  "name": "elfhub kits",
+  "homepage": "https://github.com/eshan-chawla/elfhub-kits",
+  "kits": [
     {
-      "commands" : [
+      "slug": "linkedin",
+      "name": "LinkedIn",
+      "description": "Reads LinkedIn for you, starting with the connection invitations waiting for you.",
+      "version": "1.0.0",
+      "file": "packages/linkedin-1.0.0.kit",
+      "size": 6184,
+      "sha256": "b1a49a92fe4d805b4fb0d4eee2e2ffc292fcc16fd1c1f66a580e6b3f0e072160",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "www.linkedin.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
         "list-pending-invitations"
       ],
-      "description" : "Reads LinkedIn for you, starting with the connection invitations waiting for you.",
-      "file" : "kits/linkedin.kit",
-      "name" : "LinkedIn",
-      "sha256" : "19a0d488203183100ac5fb72a044924987d58d680db4051e1cf43159f8f98d00",
-      "size" : 2210,
-      "slug" : "linkedin",
-      "version" : "1.0"
+      "categories": [
+        "social",
+        "jobs"
+      ]
     }
   ]
 }

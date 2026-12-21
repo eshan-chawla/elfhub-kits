@@ -1,0 +1,29 @@
+{
+  "name": "List pending invitations",
+  "description": "Lists the pending connection invitations you've received on LinkedIn: name, headline, mutual connections and profile link.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.linkedin.com/mynetwork/invitation-manager/",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "The total LinkedIn shows, when it shows one" },
+      "invitations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "headline": { "type": "string" },
+            "mutual": { "type": "string" },
+            "profile": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list may be incomplete" }
+    }
+  },
+  "doneWhen": "Every invitation in the Received list is returned, or the note says how many loaded.",
+  "timeoutSeconds": 60
+}

@@ -1,74 +1,74 @@
 # elfhub kits
 
-The official kits for [elfhub](https://github.com/eshan-chawla/elfhub-mac). A kit is a set of commands for one app or
-website (LinkedIn, GitHub, Blender…) that elfhub's Elfs run without redoing the work step by step.
+The official kits for [elfhub](https://github.com/eshan-chawla/elfhub-mac). A kit is a set of commands for one website or
+app (LinkedIn, GitHub, Blender…) that elfhub's Elfs run without redoing the work step by step.
 
-elfhub keeps the kits here on every Mac that uses it: once a day (while **Settings › Kits › Official kits › Keep official
-kits up to date** is on, which it is unless the user turns it off) it reads `index.json`, adds the kits the user doesn't
-have and updates the ones whose version went up. An update never changes a command or file the user changed or added, and
-adds a new command only when the user has none like it (same slug or name), so give a changed command a new slug only when
-it does a different job. Users can also press **Update now** there, or **Browse** to see the kits and add or update one by
-hand.
+The kits are written in the open **[Kit Spec](https://github.com/eshan-chawla/kits-spec)**: each one is an
+[Agent Skill](https://agentskills.io) (`SKILL.md`) plus a `kit.json` and its commands. Any app that runs Kit Spec kits
+can use them, and any agent that reads skills can follow their instructions.
 
-**Whatever is on this repo's `main` branch reaches every elfhub within a day.** Kits aren't signed: being here is what
-makes a kit official. An official kit runs without the check elfhub gives other kits, and Elfs leave it as published. So
-review every kit before it goes into `kits/`, keep two-factor authentication on for this account, and don't give others
-write access lightly. elfhub checks each `.kit` against the size and SHA-256 `index.json` lists for it, which catches a
-broken or half-written file, not a bad kit.
-
-The kits that come with elfhub itself (Chrome, which loads elfhub's browser extension) are never here: they're part of the
-app and change only with elfhub's own releases. elfhub ignores a kit here named like one of them, and the index tool won't
-list one.
-
-## Writing kits: the Kit Spec
-
-How to write a kit — its files, its commands, the page helpers, the safety rules and a guide with worked examples — is
-described in the open **[Kit Spec](https://github.com/eshan-chawla/kits-spec)**, written so that other apps can run the
-same kits. A Kit Spec kit is an [Agent Skill](https://agentskills.io) with an optional `kit.json`, so it also works as a
-plain skill in apps that know nothing about kits.
-
-The kits here are still in elfhub's current format (`KIT.md` and `COMMAND.md`), the one elfhub runs today; the spec's
-[elfhub profile](https://github.com/eshan-chawla/kits-spec/blob/main/spec/elfhub-profile.md) describes it and maps it to
-the spec. This registry moves to the Kit Spec format with the elfhub release that reads it, planned for 0.3.0.
+> **elfhub versions:** this registry is in the Kit Spec format from elfhub 0.3.0 on. elfhub 0.2.0 reads only its older
+> format, so it no longer gets kit updates from here; the kits it already has keep working.
 
 ## What's here
 
 | Path | What it is |
 |------|------------|
-| `index.json` | Every kit with its version, size and SHA-256. Written by the index tool; never edit it by hand. |
-| `kits/<slug>.kit` | One kit, exactly as elfhub exports it. |
-| `submissions/` | Kits people have proposed and that aren't reviewed yet. elfhub never reads them. |
+| `kits/<slug>/` | **The kits, as plain files.** Write, review and change kits here. |
+| `packages/<slug>-<version>.kit` | Built from `kits/` by the build, one per version, never edited or rewritten. This is what elfhub downloads. |
+| `index.json` | The registry elfhub reads: every kit's current package with its size and SHA-256. Written by the build. |
+| `scripts/build.py` | Checks every kit, builds missing packages and writes `index.json`. |
+| `schemas/` | The Kit Spec 0.1 JSON Schemas, copied from the spec (commit `3694f7f`). |
+| `.github/workflows/check.yml` | Runs the check on every push and pull request. |
+| `AGENTS.md` | Instructions for coding agents writing kits here (`CLAUDE.md` points to it). |
 
-## Publishing a kit
+## Writing or changing a kit
 
-1. In elfhub, open **Settings › Kits**, open the kit's menu and choose **Publish…**. elfhub saves the kit as a `.kit` file
-   and opens this repo's upload page in your browser.
-2. Drag the `.kit` in and press **Propose changes**. If you can't write to this repo, GitHub forks it for you and opens a
-   pull request.
-3. Everything in a kit becomes public, so read its commands first (**View code** in Settings › Kits) for anything
-   personal.
-
-A kit needs a `version:` in its KIT.md. To update a kit, raise its version and publish it again: elfhub updates a kit only
-when its version goes up.
-
-## For the maintainer: reviewing and adding
-
-1. Read every file of the proposed kit: unzip it, or import it into elfhub, which runs its own check. Look for anything
-   that isn't what its descriptions say, reaches the network, or touches more than its app or site.
-2. Move it to `kits/<slug>.kit`. The file must be named after the kit's slug in its `manifest.json`.
-3. Write the index with the tool in the elfhub repo:
+1. Read the spec's [authoring guide](https://github.com/eshan-chawla/kits-spec/blob/main/guides/authoring.md). Copy the
+   spec's [minimal kit](https://github.com/eshan-chawla/kits-spec/tree/main/templates/minimal-kit), or an existing kit
+   here, to `kits/<slug>/`.
+2. To change a kit, edit its files and **raise `version` in its `kit.json`**. elfhub updates a kit only when its version
+   goes up, and the build refuses a kit whose files changed while its version didn't.
+3. Build:
 
    ```bash
-   swift <elfhub repo>/scripts/kits/kit-registry.swift index .
-   swift <elfhub repo>/scripts/kits/kit-registry.swift check .
+   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once
+   .venv/bin/python scripts/build.py
    ```
 
-   `index` checks each `.kit` and rewrites `index.json`. A kit whose file changed while its version didn't is refused,
-   because elfhub updates by version.
-4. Commit `kits/<slug>.kit` and `index.json` together, and push to `main`. Users get it within a day.
+   It checks every kit against the Kit Spec (schemas, names, effects, the page-code rules) and stops on any problem.
+   Then it builds `packages/<slug>-<version>.kit` for each new version and rewrites `index.json`. Lines starting with
+   `review` aren't errors: they point a reviewer at code that needs a careful look.
+4. Commit the kit folder, its new package and `index.json` together. `.venv/bin/python scripts/build.py --check`
+   changes nothing and says whether everything matches; CI runs it.
 
-To take a kit back, remove it from `kits/` and run `index` again: elfhub stops offering it. Copies already added stay on
-users' Macs until they delete them, so publish a fixed version rather than removing one that misbehaves.
+## Proposing a kit
+
+Open a pull request that adds or changes `kits/<slug>/`, with its package and `index.json` from the build. The review
+is the pull request's diff: every file of the kit is plain text there. The check on the pull request proves the package
+holds exactly those files.
+
+Everything in a kit becomes public: make sure it carries no personal data, accounts, keys or local paths.
+
+## For the maintainer: reviewing and publishing
+
+**Whatever is on `main` reaches every elfhub (0.3.0 and later) within a day.** Kits aren't signed: being here is what
+makes a kit official. An official kit runs without the check elfhub gives other kits, and Elfs leave it as published.
+So:
+
+1. Read every file of the kit in the pull request. Look for anything that isn't what its descriptions say, reaches the
+   network, touches more than its site or app, or has effects its `kit.json` doesn't declare. Read the build's
+   `review` lines.
+2. Run it in elfhub before merging.
+3. Merge only when the check is green. Keep two-factor authentication on for this account, and don't give others
+   write access lightly.
+
+To take a kit back, delete its folder from `kits/` and build: it leaves `index.json`, so elfhub stops offering it.
+Copies already added stay on users' Macs until they delete them, so publish a fixed version rather than removing one
+that misbehaves. Packages of earlier versions stay in `packages/` so they remain downloadable.
+
+The kits that come with elfhub itself (Chrome, which loads elfhub's browser extension) are never here: they're part of
+the app and change only with elfhub's own releases.
 
 ## License
 
