@@ -8,6 +8,13 @@ writes `index.json`, which elfhub (0.3.0 and later) reads from `main` once a day
 **Anything merged to `main` reaches every elfhub user within a day and runs as an official kit.** Never push to `main`
 unless the user asked you to; propose changes on a branch.
 
+## Writing a kit for a website
+
+Start with [`docs/web-kits/`](docs/web-kits/README.md): [`session-playbook.md`](docs/web-kits/session-playbook.md)
+takes a website kit from "which site and which jobs" to a pull request with this repo's tools,
+[`patterns.md`](docs/web-kits/patterns.md) has tested code for the jobs page commands do, and
+[`troubleshooting.md`](docs/web-kits/troubleshooting.md) maps every message the tools print to a fix.
+
 ## Where the spec is
 
 The spec repo is usually cloned beside this one (`../kits-spec`); otherwise read it on GitHub at
@@ -97,6 +104,7 @@ Commit the kit folder, its new package and `index.json` together.
 | `kits/<slug>/` | The kits' source: what people write and review |
 | `packages/` | Built packages, `<slug>-<version>.kit`, never rewritten |
 | `index.json` | The registry elfhub reads (Kit Spec `kit-registry` format), written by the build |
+| `docs/web-kits/` | Playbook, code patterns and troubleshooting for website kits |
 | `scripts/build.py` | The check and build |
 | `scripts/try-page.py`, `scripts/try-terminal.py` | Try a page or terminal command without a host |
 | `scripts/page-stand-in.js` | The stand-in `kit` object try-page uses; keep it in line with the spec's page runtime |

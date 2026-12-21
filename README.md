@@ -15,6 +15,7 @@ can use them, and any agent that reads skills can follow their instructions.
 | Path | What it is |
 |------|------------|
 | `kits/<slug>/` | **The kits, as plain files.** Write, review and change kits here. |
+| `docs/web-kits/` | Writing a website kit: a session playbook, tested code patterns, troubleshooting. |
 | `packages/<slug>-<version>.kit` | Built from `kits/` by the build, one per version, never edited or rewritten. This is what elfhub downloads. |
 | `index.json` | The registry elfhub reads: every kit's current package with its size and SHA-256. Written by the build. |
 | `scripts/build.py` | Checks every kit, builds missing packages and writes `index.json`. |
@@ -25,6 +26,8 @@ can use them, and any agent that reads skills can follow their instructions.
 | `AGENTS.md` | Instructions for coding agents writing kits here (`CLAUDE.md` points to it). |
 
 ## Writing or changing a kit
+
+For a website kit, [`docs/web-kits/`](docs/web-kits/README.md) walks through a whole session.
 
 1. Read the spec's [authoring guide](https://github.com/eshan-chawla/kits-spec/blob/main/guides/authoring.md). Copy the
    spec's [minimal kit](https://github.com/eshan-chawla/kits-spec/tree/main/templates/minimal-kit), or an existing kit
