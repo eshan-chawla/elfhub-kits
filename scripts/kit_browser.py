@@ -59,6 +59,7 @@ def launch_browser(playwright, browser_choice: str, profile_argument: Path | Non
             channel="chrome" if browser_choice == "chrome" else None,
             headless=headless,
             viewport=None,
+            chromium_sandbox=True,  # keeps Playwright from adding --no-sandbox, which Chrome warns about
             args=["--no-first-run", "--no-default-browser-check"],
         )
     except Exception as launch_error:  # Playwright raises its own Error type
