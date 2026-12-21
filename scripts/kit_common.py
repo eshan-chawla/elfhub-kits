@@ -83,6 +83,18 @@ def stop(message: str) -> None:
     sys.exit(2)
 
 
+def load_kit_document(kit_slug: str) -> dict:
+    """kit.json, or stops with a plain reason."""
+    kit_json_file = KITS_FOLDER / kit_slug / "kit.json"
+    if not kit_json_file.is_file():
+        available_kits = sorted(entry.name for entry in KITS_FOLDER.iterdir() if (entry / "kit.json").is_file())
+        stop(f"There's no kit kits/{kit_slug}/. Kits here: {', '.join(available_kits) or 'none'}")
+    try:
+        return json.loads(kit_json_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as reading_error:
+        stop(f"kits/{kit_slug}/kit.json isn't valid JSON ({reading_error})")
+
+
 def load_kit_and_command(kit_slug: str, command_slug: str) -> tuple[dict, dict, Path]:
     """kit.json, command.json and the command's folder, or stops with a plain reason."""
     kit_folder = KITS_FOLDER / kit_slug

@@ -19,6 +19,7 @@ can use them, and any agent that reads skills can follow their instructions.
 | `index.json` | The registry elfhub reads: every kit's current package with its size and SHA-256. Written by the build. |
 | `scripts/build.py` | Checks every kit, builds missing packages and writes `index.json`. |
 | `scripts/try-page.py`, `scripts/try-terminal.py` | Try a page or terminal command without elfhub (`page-stand-in.js` is the stand-in `kit` object). |
+| `scripts/inspect-page.py` | Outline a page's lists, buttons and fields with a selector for each, and try selectors on the live page. |
 | `schemas/` | The Kit Spec 0.1 JSON Schemas, copied from the spec (commit `3694f7f`). |
 | `.github/workflows/check.yml` | Runs the check on every push and pull request. |
 | `AGENTS.md` | Instructions for coding agents writing kits here (`CLAUDE.md` points to it). |
@@ -30,19 +31,40 @@ can use them, and any agent that reads skills can follow their instructions.
    here, to `kits/<slug>/`.
 2. To change a kit, edit its files and **raise `version` in its `kit.json`**. elfhub updates a kit only when its version
    goes up, and the build refuses a kit whose files changed while its version didn't.
-3. Try each command without elfhub (standard Python, no setup):
+3. Try each command without elfhub.
+
+   **Websites** run in a real Chrome. Set up once:
 
    ```bash
-   python3 scripts/try-page.py <kit> <command> --input name=value        # page commands
-   python3 scripts/try-terminal.py <kit> <command> --input name=value    # terminal commands
+   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-browser.txt
+   .venv/bin/python scripts/try-page.py <kit> --sign-in      # sign in to the kit's site, then close the window
    ```
 
-   `try-page.py` puts a stand-in for the host's `kit` object, the command's `run.js` and your inputs into one snippet on
-   your clipboard and says which page to open: paste it into DevTools › Console there, signed in if the site needs it,
-   and the result prints in the console. It runs only on the kit's sites and refuses code the Kit Spec forbids.
-   `try-terminal.py` runs `run.sh` as a host would (an empty scratch folder, only `KIT_INPUT_*` and a few basic
-   variables, stopped at the timeout) and shows the result. Screen and agent commands need a host such as elfhub. A
-   command that works here can still fail in a host, so run it in one before publishing.
+   Then look, run and fix:
+
+   ```bash
+   .venv/bin/python scripts/inspect-page.py --kit <kit> --command <command>          # lists, buttons, fields, selectors
+   .venv/bin/python scripts/inspect-page.py <address> --selector '<css>'             # does this selector find the right things?
+   .venv/bin/python scripts/try-page.py <kit> <command> --run --input name=value    # run it, print the result as JSON
+   .venv/bin/python scripts/try-page.py <kit> <command> --run --times 3             # three runs in a row, as hosts count
+   ```
+
+   Both use your installed Google Chrome with a profile of their own in `~/.kit-dev`, never your everyday profile
+   (`--browser chromium` uses Playwright's Chromium after `.venv/bin/playwright install chromium`; `--headless` hides
+   the window). Page code runs in an isolated world, as a host runs it, only on the kit's sites, and is refused if it
+   breaks the Kit Spec's rules. A command that submits, uploads, publishes, messages, buys, deletes or changes an
+   account acts on your real account, so `--run` runs it only when you name each such effect with `--allow <effect>`.
+   Without the setup, `python3 scripts/try-page.py <kit> <command>` copies a snippet to paste into DevTools instead.
+
+   **Terminal commands:** `python3 scripts/try-terminal.py <kit> <command> --input name=value` runs `run.sh` as a host
+   would (an empty scratch folder, only `KIT_INPUT_*` and a few basic variables, stopped at the timeout) and shows the
+   result.
+
+   **Mac apps:** prefer a terminal command when the app offers a sturdier way in than its screen: an AppleScript
+   dictionary (`sdef /Applications/<App>.app`), a command-line tool, a URL scheme or Shortcuts actions. Screen and agent
+   commands run only in a host: develop and test them in elfhub (0.3.0 and later).
+
+   A command that works here can still fail in a host, so run it in one before publishing.
 4. Build:
 
    ```bash

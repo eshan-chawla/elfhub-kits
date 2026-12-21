@@ -32,16 +32,34 @@ https://github.com/eshan-chawla/kits-spec. Before writing or changing a kit, rea
    `## Commands` section listing every command by slug with its effects and how to do it by hand; safety notes),
    `kit.json` (every effect any command has) and each command's `command.json` and `run.js` / `run.sh` / `brief.md`.
 5. Run the build (below) and fix everything it reports; explain each `review` line in your summary.
-6. Test without a host:
-   - **page:** `python3 scripts/try-page.py <kit> <command> --input name=value` copies a DevTools snippet (stand-in
-     `kit` object + `run.js` + inputs) and prints the page to open. You can't paste into the user's browser yourself:
-     give them the command and ask them to paste the snippet into DevTools › Console on that page and send you the
-     printed result. Use `--print` to see the snippet.
+6. Test without a host (setup once: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r
+   requirements-browser.txt`; the user signs in once with `.venv/bin/python scripts/try-page.py <kit> --sign-in`):
+   - **Look before writing:** `.venv/bin/python scripts/inspect-page.py --kit <kit> [--command <command>]` outlines the
+     page (repeated items, buttons, fields, headings, test ids) with a selector for each; `--selector '<css>'` (repeat
+     it) says how many elements a selector finds and shows samples. If it says the page went to a sign-in page, ask
+     the user to run `--sign-in`.
+   - **page:** `.venv/bin/python scripts/try-page.py <kit> <command> --run --input name=value` runs the command in the
+     kit-development Chrome and prints its result as JSON (progress on standard error). Fix and run again until it's
+     right, then `--times 3`. Never pass `--allow <effect>` (submit, upload, publish, message, purchase, delete, account)
+     unless the user asked you to run that command on their real account in this conversation.
    - **terminal:** `python3 scripts/try-terminal.py <kit> <command> --input name=value --yes` runs `run.sh` as a host
      would and prints the result. Only run kits whose `run.sh` you've read.
-   - **screen, agent:** need a host (elfhub 0.3.0 and later).
+   - **screen, agent:** need a host: elfhub 0.3.0 and later. For a Mac app, first look for a sturdier way in and write
+     a terminal command when there is one: `sdef /Applications/<App>.app` (an AppleScript dictionary), a command-line
+     tool in the app bundle, URL schemes (`CFBundleURLTypes` in its `Info.plist`), Shortcuts actions.
    Then test in elfhub when the user can. Try the edges from the authoring guide §4 (empty list, long list, signed
    out, slow network). Say plainly what you couldn't test.
+
+   What `inspect-page` and `--run` read from a signed-in page (names, messages, subjects) reaches you and your model;
+   keep to the pages the kit needs, and never copy that content into the kit.
+
+## One product, several surfaces
+
+A product with a website and a Mac app (WhatsApp Web and WhatsApp for Mac, say) is **one kit**: the jobs, the knowledge
+and the safety notes are the same. `kit.json` lists both in `targets.sites` and `targets.apps`; each command names its
+surface with `site` (page commands) or `app` (screen commands). Give a job's commands the same slug with the surface
+added for the second one (`list-unread-chats`, `list-unread-chats-app`) and say in each description which surface it
+needs. Publish the website's commands first and add the app's in a later version once they're tested in elfhub.
 
 ## Changing a kit
 
@@ -82,6 +100,8 @@ Commit the kit folder, its new package and `index.json` together.
 | `scripts/build.py` | The check and build |
 | `scripts/try-page.py`, `scripts/try-terminal.py` | Try a page or terminal command without a host |
 | `scripts/page-stand-in.js` | The stand-in `kit` object try-page uses; keep it in line with the spec's page runtime |
+| `scripts/inspect-page.py`, `scripts/page-outline.js` | The page outline and selector tester (reads only) |
+| `scripts/kit_browser.py` | The kit-development Chrome both browser tools drive (profile in `~/.kit-dev`) |
 | `scripts/kit_common.py` | Rules and input handling the scripts share |
 | `schemas/` | Kit Spec 0.1 JSON Schemas (copied from the spec) |
 | `.github/workflows/check.yml` | CI: `build.py --check` on every push and pull request |
