@@ -45,14 +45,19 @@ and works one event at a time at a human pace.
 - `list-calendars` (read, navigate): the calendars in the left side list (My calendars and Other calendars) and
   whether each one is currently shown (its checkbox ticked). Waits for the list rows to appear and settle; throws a
   clear error if they never appear. By hand: open the side drawer and read the calendar list.
-- `draft-event` (fill, navigate): opens the new-event editor and fills title, date, start and end time, location,
-  guests (as chips) and description, without saving. Returns what was filled and what was left for the user. The
-  editor stays open for `save-event`; closing it discards the draft. Nothing is saved and no guest is emailed. By
-  hand: click Create, fill the fields, and stop before Save.
+- `draft-event` (fill, navigate): opens the new-event editor with title, location and description through its event
+  template address, then fills date, end date, start and end time and guests (as chips), without saving. Times are
+  committed through the editor's own time dropdown and checked against Calendar's real state by moving the start
+  time, requiring the end to shift by the same length, then restoring it; fields are only reported in `filled` after
+  that check passes. An end at or before start (or a default hour past midnight) ends on the next day unless
+  `end-date` says otherwise; `endDate` and `note` report it. The editor stays open for `save-event`; closing it
+  discards the draft. Nothing is saved and no guest is emailed. By hand: click Create, fill the fields, and stop
+  before Save.
 - `save-event` (submit, message): clicks Save on the editor left open by `draft-event`. Saves the event on the
   calendar (submit); if the draft has guests, Google Calendar may email them an invitation or ask before sending
-  (message). Refuses if no editor is open, Save is disabled, or the optional `title` input doesn't match the open
-  draft's title. By hand: review the open editor and click Save.
+  (message). Returns the `title`, `start` and `end` shown in the editor so the caller can compare them. Refuses if no
+  editor is open, Save is disabled, or the optional `title` input doesn't match the open draft's title. By hand:
+  review the open editor and click Save.
 - `respond-to-invitation` (submit, message): answers an invitation for one event (by its `event-id` from `list-events`) with `yes`, `no` or `maybe` by
   clicking the response button on the event's details dialog. Saves the response on the event (submit) and sends the
   reply to the organizer (message). For a recurring invitation it chooses "This event" if Google Calendar asks.
@@ -78,9 +83,14 @@ and works one event at a time at a human pace.
   computer's timezone. Dates in inputs and outputs are ISO (`YYYY-MM-DD`); timed starts and ends are local wall times
   (`YYYY-MM-DDTHH:mm`) without an offset. For all-day events `end` is exclusive (the day after a one-day event).
 - `list-events`, `search-events` and `find-free-time` read the Schedule (agenda) view, which lists events from the
-  start date onward; `list-events` and `find-free-time` filter to the requested range. Agenda rows and search results
-  carry the event id, calendar, date/time and location; the event's own page (`read-event`) has guests, responses and
-  the full description.
+  start date onward; `list-events` and `find-free-time` filter to the requested range. Timed rows take their date
+  and time from the row's own date and time gridcells (for example `10 – 11am`, `11:30am – 12:30pm`, `4 – 4:30pm`,
+  `10pm – 1am`); the event label is used for the split-day marker and full multi-day range. A timed event that runs
+  past midnight is shown by Google Calendar as separate `(Day n/m)` rows; the commands merge those rows into one
+  event with the real title and its real start and end across days, including when the range includes only one of
+  those days. A title that really contains `(Day 1/2)` is kept unless the label's own `(Day n of m)` split marker
+  shows it was added by Calendar. Agenda rows and search results carry the event id, calendar, date/time and
+  location; the event's own page (`read-event`) has guests, responses and the full description.
 - `find-free-time` treats every timed event shown as busy; all-day events are returned in `allDayDates` and are
   busy only when `all-day-is-busy=true`. It does not read the "Show as" (busy/free) setting of individual events. It
   defaults to weekdays only; pass `weekdays-only=false` to include weekends. Event times come from the row's own time

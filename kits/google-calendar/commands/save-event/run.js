@@ -22,6 +22,23 @@ if (saveButton.disabled || saveButton.getAttribute("aria-disabled") === "true") 
 
 const guestRows = kit.findAll('[role="treeitem"][data-email]').filter((row) => row.id !== "xDtlDlgOrg");
 const hadGuests = guestRows.length > 0;
+const allDayBox = document.querySelector('input[aria-label="All day"]');
+const allDay = Boolean(allDayBox && allDayBox.checked);
+const startDateField = document.getElementById("xStDaIn");
+const endDateField = document.getElementById("xEnDaIn");
+const startTimeField = document.getElementById("xStTiIn");
+const endTimeField = document.getElementById("xEnTiIn");
+function shownDateTime(dateField, timeField) {
+  const dateText = dateField ? (dateField.value || "").trim() : "";
+  const timeText = timeField ? (timeField.value || "").trim() : "";
+  if (allDay) return dateText;
+  return (dateText + " " + timeText).trim();
+}
+const shown = {
+  title: (titleField.value || "").trim(),
+  start: shownDateTime(startDateField, startTimeField),
+  end: shownDateTime(endDateField, endTimeField),
+};
 
 saveButton.click();
 
@@ -59,12 +76,15 @@ while (Date.now() < deadline) {
 }
 
 if (saved) {
-  const result = { saved: true, hadGuests };
+  const result = { saved: true, hadGuests, title: shown.title, start: shown.start, end: shown.end };
   if (hadGuests) result.note = "Google Calendar may have emailed the guests an invitation.";
   return result;
 }
 return {
   saved: false,
   hadGuests,
+  title: shown.title,
+  start: shown.start,
+  end: shown.end,
   note: "Save was clicked but the editor is still open: check Google Calendar before trying again.",
 };

@@ -3,17 +3,34 @@ function pad2(number) {
   return String(number).padStart(2, "0");
 }
 
-function parseIsoDate(text) {
+function parseIsoDate(text, label) {
   const match = String(text || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) throw new Error("date must be a date like 2026-12-23");
+  if (!match) throw new Error(label + " must be a date like 2026-12-23");
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
   const probe = new Date(Date.UTC(year, month - 1, day));
   if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) {
-    throw new Error("date isn't a real date: " + text);
+    throw new Error(label + " isn't a real date: " + text);
   }
   return { year, month, day };
+}
+
+function isoOf(date) {
+  return date.year + "-" + pad2(date.month) + "-" + pad2(date.day);
+}
+
+function addDays(date, days) {
+  const moved = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
+  return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
+}
+
+function compactOf(date) {
+  return date.year + pad2(date.month) + pad2(date.day);
+}
+
+function typedDateOf(date) {
+  return date.month + "/" + date.day + "/" + date.year;
 }
 
 function parseClock(text, label) {
@@ -25,13 +42,10 @@ function parseClock(text, label) {
   return hours * 60 + minutes;
 }
 
-function clock24(totalMinutes) {
-  return pad2(Math.floor(totalMinutes / 60)) + ":" + pad2(totalMinutes % 60);
-}
-
 function displayTime(totalMinutes) {
-  const hours24 = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+  const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
+  const hours24 = Math.floor(wrapped / 60);
+  const minutes = wrapped % 60;
   const suffix = hours24 >= 12 ? "pm" : "am";
   const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
   return hours12 + ":" + pad2(minutes) + suffix;
@@ -47,6 +61,7 @@ function time24(text) {
     if (lower === "pm" && hours < 12) hours += 12;
     if (lower === "am" && hours === 12) hours = 0;
   }
+  if (hours > 23 || minutes > 59) return null;
   return hours * 60 + minutes;
 }
 
@@ -77,6 +92,47 @@ function pressEnter(field) {
   }
 }
 
+function wallMinutes(date, minutesOfDay) {
+  return Date.UTC(date.year, date.month - 1, date.day, Math.floor(minutesOfDay / 60), minutesOfDay % 60) / 60000;
+}
+
+function editorDateTime(dateField, timeField) {
+  const compact = dateField ? dateField.getAttribute("data-date") || "" : "";
+  const match = compact.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!match) return null;
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  const clock = timeField ? time24(timeField.value) : null;
+  if (clock === null) return null;
+  return { date, clock, minutes: wallMinutes(date, clock) };
+}
+
+async function commitTime(field, minutesOfDay) {
+  typeInto(field, displayTime(minutesOfDay));
+  await kit.sleep(150);
+  pressEnter(field);
+  const deadline = Date.now() + 3000;
+  while (Date.now() < deadline) {
+    if (time24(field.value) === ((minutesOfDay % 1440) + 1440) % 1440 && field.getAttribute("aria-expanded") === "false") return;
+    await kit.sleep(100);
+  }
+  throw new Error("The " + (field.getAttribute("aria-label") || "time") + " didn't accept " + displayTime(minutesOfDay) + ".");
+}
+
+async function commitDate(field, date, label) {
+  const wanted = compactOf(date);
+  typeInto(field, typedDateOf(date));
+  pressTab(field);
+  let deadline = Date.now() + 3000;
+  while (Date.now() < deadline && field.getAttribute("data-date") !== wanted) await kit.sleep(100);
+  if (field.getAttribute("data-date") !== wanted) {
+    typeInto(field, typedDateOf(date));
+    pressEnter(field);
+    deadline = Date.now() + 3000;
+    while (Date.now() < deadline && field.getAttribute("data-date") !== wanted) await kit.sleep(100);
+  }
+  if (field.getAttribute("data-date") !== wanted) throw new Error("The " + label + " date didn't stick in the event editor.");
+}
+
 try {
   await kit.waitFor("#xTiIn", 20000);
   await kit.waitFor("#xStDaIn", 10000);
@@ -89,97 +145,56 @@ try {
 
 const title = String(kit.inputs.title || "").trim();
 if (!title) throw new Error("Give the event a title.");
-const date = parseIsoDate(kit.inputs.date);
-const compactDate = date.year + pad2(date.month) + pad2(date.day);
-const typedDate = date.month + "/" + date.day + "/" + date.year;
+const date = parseIsoDate(kit.inputs.date, "date");
 const startMinutes = parseClock(kit.inputs.start || "09:00", "start");
-const endMinutes = kit.inputs.end ? parseClock(kit.inputs.end, "end") : startMinutes + 60;
-if (endMinutes <= startMinutes) throw new Error("end must be later than start on the same day.");
-if (endMinutes >= 1440) throw new Error("The event must end before midnight; give an end time or an earlier start.");
+let endMinutes = kit.inputs.end ? parseClock(kit.inputs.end, "end") : startMinutes + 60;
+let endDate = kit.inputs["end-date"] ? parseIsoDate(kit.inputs["end-date"], "end-date") : null;
+let rolledPastMidnight = false;
+if (endDate) {
+  if (isoOf(endDate) < isoOf(date)) throw new Error("end-date is before date.");
+  if (isoOf(endDate) === isoOf(date) && endMinutes <= startMinutes) {
+    throw new Error("end must be later than start when end-date is the same day.");
+  }
+} else if (endMinutes >= 1440) {
+  endMinutes = endMinutes % 1440;
+  endDate = addDays(date, 1);
+  rolledPastMidnight = true;
+} else if (endMinutes <= startMinutes) {
+  endDate = addDays(date, 1);
+  rolledPastMidnight = true;
+} else {
+  endDate = date;
+}
+const desiredStart = wallMinutes(date, startMinutes);
+const desiredEnd = wallMinutes(endDate, endMinutes);
+if (desiredEnd <= desiredStart) throw new Error("The event must end after it starts.");
+const desiredDuration = desiredEnd - desiredStart;
 
 const filled = [];
 const leftForTheUser = [];
 
 const titleField = document.getElementById("xTiIn");
-typeInto(titleField, title);
-pressTab(titleField);
-if (titleField.value.trim() === title) filled.push("title");
-else throw new Error("The title didn't stick in the event editor.");
-
 const startDateField = document.getElementById("xStDaIn");
-typeInto(startDateField, typedDate);
-pressTab(startDateField);
-{
-  const deadline = Date.now() + 3000;
-  while (Date.now() < deadline && startDateField.getAttribute("data-date") !== compactDate) await kit.sleep(100);
-}
-if (startDateField.getAttribute("data-date") !== compactDate) throw new Error("The start date didn't stick in the event editor.");
-filled.push("date");
-
-const startTimeField = document.getElementById("xStTiIn");
-typeInto(startTimeField, displayTime(startMinutes));
-pressTab(startTimeField);
-if (time24(startTimeField.value) === startMinutes) filled.push("start");
-else throw new Error("The start time didn't stick in the event editor.");
-
 const endDateField = document.getElementById("xEnDaIn");
-typeInto(endDateField, typedDate);
-pressTab(endDateField);
-{
-  const deadline = Date.now() + 3000;
-  while (Date.now() < deadline && endDateField.getAttribute("data-date") !== compactDate) await kit.sleep(100);
-}
-if (endDateField.getAttribute("data-date") !== compactDate) throw new Error("The end date didn't stick in the event editor.");
-
+const startTimeField = document.getElementById("xStTiIn");
 const endTimeField = document.getElementById("xEnTiIn");
-typeInto(endTimeField, displayTime(endMinutes));
-pressTab(endTimeField);
-if (time24(endTimeField.value) === endMinutes) filled.push("end");
-else throw new Error("The end time didn't stick in the event editor.");
+const placeField = document.getElementById("c12");
+const descriptionField = document.querySelector('[role="main"] [aria-label="Description"]');
 
-if (kit.inputs.location) {
-  const placeField = document.getElementById("c12");
-  if (placeField) {
-    typeInto(placeField, String(kit.inputs.location));
-    pressTab(placeField);
-    if (placeField.value.trim() === String(kit.inputs.location).trim()) filled.push("location");
-    else leftForTheUser.push("location");
-  } else {
-    leftForTheUser.push("location");
-  }
+if ((titleField.value || "").trim() !== title) {
+  typeInto(titleField, title);
+  pressTab(titleField);
 }
+if ((titleField.value || "").trim() !== title) throw new Error("The title didn't load in the event editor.");
 
-if (kit.inputs.description) {
-  const descriptionField = document.querySelector('[role="main"] [aria-label="Description"]');
-  if (descriptionField) {
-    const wanted = String(kit.inputs.description).replace(/\s+/g, " ").trim();
-    const readBack = () => (descriptionField.innerText || descriptionField.textContent || "").replace(/\s+/g, " ").trim();
-    const insert = (text) => {
-      descriptionField.focus();
-      const range = document.createRange();
-      range.selectNodeContents(descriptionField);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      if (text === null) document.execCommand("delete");
-      else document.execCommand("insertText", false, text);
-    };
-    insert(String(kit.inputs.description));
-    if (!readBack().includes(wanted.slice(0, 60))) {
-      insert(null);
-      insert(String(kit.inputs.description));
-    }
-    if (!readBack().includes(wanted.slice(0, 60))) {
-      descriptionField.textContent = String(kit.inputs.description);
-      descriptionField.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: String(kit.inputs.description) }));
-    }
-    if (readBack().includes(wanted.slice(0, 60))) filled.push("description");
-    else leftForTheUser.push("description");
-  } else {
-    leftForTheUser.push("description");
-  }
-}
+await commitDate(startDateField, date, "start");
+await commitDate(endDateField, endDate, "end");
+await commitTime(startTimeField, startMinutes);
+await commitTime(endTimeField, endMinutes);
 
+const addedGuests = [];
+const failedGuests = [];
+const invalidGuests = [];
 if (kit.inputs.guests) {
   const guestField = document.getElementById("c10");
   if (!guestField) {
@@ -190,9 +205,9 @@ if (kit.inputs.guests) {
       .map((address) => address.trim())
       .filter(Boolean);
     const valid = addresses.filter((address) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address));
-    const invalid = addresses.filter((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address));
-    const added = [];
-    const failed = [];
+    for (const address of addresses) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) invalidGuests.push(address);
+    }
     for (const address of valid) {
       guestField.focus();
       document.execCommand("insertText", false, address);
@@ -207,24 +222,84 @@ if (kit.inputs.guests) {
         if (present) break;
         await kit.sleep(100);
       }
-      if (present) added.push(address);
+      if (present) addedGuests.push(address);
       else {
-        failed.push(address);
+        failedGuests.push(address);
         guestField.focus();
         if (guestField.select) guestField.select();
         else guestField.value = "";
       }
     }
-    if (added.length) filled.push("guests");
-    if (invalid.length) leftForTheUser.push("guests not added (not email addresses): " + invalid.join(", "));
-    if (failed.length) leftForTheUser.push("guests not added (Google Calendar didn't turn them into chips): " + failed.join(", "));
   }
 }
 
-return {
-  filled,
-  leftForTheUser,
-  note:
-    "The event editor is open with these fields filled; nothing has been saved and no guest has been emailed. " +
-    "Run save-event to save it (Google Calendar may email guests invitations), or close the editor to discard it.",
+// Real-state check for the times: move the start time and require the end to shift by the same length.
+const beforeProbe = {
+  start: editorDateTime(startDateField, startTimeField),
+  end: editorDateTime(endDateField, endTimeField),
 };
+if (!beforeProbe.start || !beforeProbe.end || beforeProbe.start.minutes !== desiredStart || beforeProbe.end.minutes !== desiredEnd) {
+  throw new Error("The event editor's times don't match what was asked for.");
+}
+const probeStartMinutes = startMinutes >= 30 ? startMinutes - 30 : startMinutes + 30;
+await commitTime(startTimeField, probeStartMinutes);
+await kit.sleep(300);
+const probeStart = editorDateTime(startDateField, startTimeField);
+const probeEnd = editorDateTime(endDateField, endTimeField);
+if (!probeStart || !probeEnd || probeEnd.minutes - probeStart.minutes !== desiredDuration) {
+  throw new Error("Google Calendar's editor didn't keep the requested event length; the times weren't accepted.");
+}
+await commitTime(startTimeField, startMinutes);
+await kit.sleep(300);
+const finalStart = editorDateTime(startDateField, startTimeField);
+const finalEnd = editorDateTime(endDateField, endTimeField);
+if (
+  !finalStart ||
+  !finalEnd ||
+  finalStart.minutes !== desiredStart ||
+  finalEnd.minutes !== desiredEnd ||
+  startDateField.getAttribute("data-date") !== compactOf(date) ||
+  endDateField.getAttribute("data-date") !== compactOf(endDate)
+) {
+  throw new Error("Google Calendar's editor didn't keep the start and end times after restoring them.");
+}
+
+filled.push("title");
+filled.push("date");
+if (isoOf(endDate) !== isoOf(date)) filled.push("end-date");
+filled.push("start");
+filled.push("end");
+
+const wantedPlace = String(kit.inputs.location || "").trim();
+if (wantedPlace) {
+  if (placeField && (placeField.value || "").trim() === wantedPlace) filled.push("location");
+  else leftForTheUser.push("location");
+}
+
+const wantedDescription = String(kit.inputs.description || "").replace(/\s+/g, " ").trim();
+if (wantedDescription) {
+  const got = descriptionField ? (descriptionField.innerText || descriptionField.textContent || "").replace(/\s+/g, " ").trim() : "";
+  if (got.includes(wantedDescription.slice(0, 80))) filled.push("description");
+  else leftForTheUser.push("description");
+}
+
+if (kit.inputs.guests) {
+  if (addedGuests.length) {
+    const rows = kit.findAll('[role="treeitem"][data-email]').map((row) => (row.getAttribute("data-email") || "").toLowerCase());
+    const missing = addedGuests.filter((address) => !rows.includes(address.toLowerCase()));
+    if (missing.length) leftForTheUser.push("guests not kept: " + missing.join(", "));
+    else filled.push("guests");
+  }
+  if (invalidGuests.length) leftForTheUser.push("guests not added (not email addresses): " + invalidGuests.join(", "));
+  if (failedGuests.length) leftForTheUser.push("guests not added (Google Calendar didn't turn them into chips): " + failedGuests.join(", "));
+}
+
+let note =
+  "The event editor is open with these fields filled; nothing has been saved and no guest has been emailed. " +
+  "Run save-event to save it (Google Calendar may email guests invitations), or close the editor to discard it.";
+if (rolledPastMidnight) {
+  note = "The end time is at or before the start, so the event ends on " + isoOf(endDate) + ". " + note;
+} else if (isoOf(endDate) !== isoOf(date)) {
+  note = "The event ends on " + isoOf(endDate) + ". " + note;
+}
+return { filled, leftForTheUser, endDate: isoOf(endDate), note };
