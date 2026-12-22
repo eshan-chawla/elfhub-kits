@@ -1,0 +1,102 @@
+{
+  "name": "Read event",
+  "description": "Opens one Google Calendar event by its event id from list-events and returns its details: title, start and end (or all-day dates), calendar, location, description, guests and each guest's response, organizer, your own response, and any meeting link. Use it before replying, preparing for a meeting, or checking who is coming.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://calendar.google.com/calendar/u/0/r/eventedit/{event-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "event-id": {
+        "type": "string",
+        "description": "The event's id, from list-events",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 1024
+      }
+    },
+    "required": [
+      "event-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "eventId": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "start": {
+        "type": "string",
+        "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone for timed events, or YYYY-MM-DD for all-day events"
+      },
+      "end": {
+        "type": "string",
+        "description": "Same format as start; for all-day events the exclusive end date"
+      },
+      "allDay": {
+        "type": "boolean"
+      },
+      "calendar": {
+        "type": "string"
+      },
+      "location": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string",
+        "description": "The event's description text, cut at 4,000 characters"
+      },
+      "guests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "response": {
+              "type": "string",
+              "description": "yes, no, maybe, awaiting or unknown"
+            }
+          }
+        }
+      },
+      "organizer": {
+        "type": "object",
+        "description": "The organizer's name, email and response, when the event has a guest list",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "response": {
+            "type": "string"
+          }
+        }
+      },
+      "yourResponse": {
+        "type": "string",
+        "description": "Your own response to the event: yes, no, maybe, awaiting, unknown, or empty when it isn't shown"
+      },
+      "meetingLink": {
+        "type": "string",
+        "description": "The video-meeting address when the event has one, else empty"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "The event's title, time, location, description, guests with responses, your response and any meeting link are returned, or the note says what couldn't be read.",
+  "timeoutSeconds": 60
+}

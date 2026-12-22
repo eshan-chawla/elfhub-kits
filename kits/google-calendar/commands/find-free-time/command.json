@@ -1,0 +1,69 @@
+{
+  "name": "Find free time",
+  "description": "Finds free slots of at least a given length between two dates (inclusive) inside working hours, worked out from the events shown in the user's Google Calendar. All-day events are treated as busy for the whole day. By default it looks at weekdays only, 09:00–17:00, with slots of at least 30 minutes. Dates default to today and the next 7 days; with only start-date it looks at that one day.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://calendar.google.com/calendar/u/0/r/agenda",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "start-date": {
+        "type": "string",
+        "description": "First date to check, as YYYY-MM-DD. Leave out for today (or when using end-date alone).",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "end-date": {
+        "type": "string",
+        "description": "Last date to check (inclusive), as YYYY-MM-DD. Leave out to end 7 days after start-date, or to check just start-date when it's given alone.",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "min-minutes": {
+        "type": "integer",
+        "description": "The shortest free slot to return, in minutes (default 30)",
+        "minimum": 1,
+        "default": 30
+      },
+      "work-start": {
+        "type": "string",
+        "description": "Start of the working day, as HH:MM in 24-hour time (default 09:00)",
+        "pattern": "^\\d{2}:\\d{2}$",
+        "default": "09:00"
+      },
+      "work-end": {
+        "type": "string",
+        "description": "End of the working day, as HH:MM in 24-hour time (default 17:00)",
+        "pattern": "^\\d{2}:\\d{2}$",
+        "default": "17:00"
+      },
+      "weekdays-only": {
+        "type": "boolean",
+        "description": "Skip Saturdays and Sundays (default true)",
+        "default": true
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "from": { "type": "string", "description": "First date checked, YYYY-MM-DD" },
+      "to": { "type": "string", "description": "Last date checked, inclusive, YYYY-MM-DD" },
+      "count": { "type": "integer" },
+      "slots": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "date": { "type": "string", "description": "YYYY-MM-DD" },
+            "start": { "type": "string", "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone" },
+            "end": { "type": "string", "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone" },
+            "minutes": { "type": "integer" }
+          }
+        }
+      },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every free slot of at least min-minutes inside working hours between the dates is returned, or the note says there are none or events couldn't be read.",
+  "timeoutSeconds": 120
+}

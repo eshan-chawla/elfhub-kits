@@ -1,0 +1,30 @@
+{
+  "name": "Draft event",
+  "description": "Opens Google Calendar's new-event editor and fills the title, date, start and end time, location, guests and description given, without saving anything. Guests are added as chips as if typed. Returns what was filled and what was left for the user. The editor stays open for save-event; closing it discards the draft. Nothing is saved and no guest is emailed by this command.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "page": "https://calendar.google.com/calendar/u/0/r/eventedit",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string", "description": "The event title", "maxLength": 500 },
+      "date": { "type": "string", "description": "The event's date, as YYYY-MM-DD", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      "start": { "type": "string", "description": "Start time, as HH:MM in 24-hour time (default 09:00)", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "default": "09:00" },
+      "end": { "type": "string", "description": "End time, as HH:MM in 24-hour time (default one hour after start)", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+      "location": { "type": "string", "description": "Optional location", "maxLength": 500 },
+      "guests": { "type": "string", "description": "Optional guest email addresses, separated by commas, semicolons or spaces", "maxLength": 2000 },
+      "description": { "type": "string", "description": "Optional description text", "maxLength": 10000 }
+    },
+    "required": ["title", "date"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" }, "description": "The fields that were filled and verified" },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" }, "description": "What the user still needs to do or check" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The new-event editor is open with every given field filled and verified, nothing has been saved, and what was left for the user is listed.",
+  "timeoutSeconds": 60
+}

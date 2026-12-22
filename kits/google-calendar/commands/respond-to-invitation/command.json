@@ -1,0 +1,55 @@
+{
+  "name": "Respond to invitation",
+  "description": "Answers a Google Calendar invitation for one event by clicking Yes, No or Maybe on the event's details dialog. This saves the user's response on the event (submit) and sends the reply to the organizer (message), so the host asks the user before every run. For a recurring invitation it chooses \"This event\" when Google Calendar asks which occurrences to answer. Refuses if the event's dialog has no response buttons (not an invitation).",
+  "kind": "page",
+  "effects": [
+    "submit",
+    "message"
+  ],
+  "page": "https://calendar.google.com/calendar/event?eid={event-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "event-id": {
+        "type": "string",
+        "description": "The event's id, from list-events",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 1024
+      },
+      "response": {
+        "type": "string",
+        "description": "The answer to send: yes, no or maybe",
+        "enum": [
+          "yes",
+          "no",
+          "maybe"
+        ]
+      }
+    },
+    "required": [
+      "event-id",
+      "response"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "responded": {
+        "type": "boolean"
+      },
+      "response": {
+        "type": "string",
+        "description": "yes, no or maybe"
+      },
+      "eventId": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when the response couldn't be confirmed"
+      }
+    }
+  },
+  "doneWhen": "The Yes, No or Maybe button was clicked on the event's dialog and the dialog showed the response was recorded, or the result says it couldn't be confirmed.",
+  "timeoutSeconds": 60
+}
