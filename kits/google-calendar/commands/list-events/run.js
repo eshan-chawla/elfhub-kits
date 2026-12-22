@@ -323,43 +323,147 @@ async function waitForCalendarPage() {
   throw new Error("Google Calendar didn't load: are you signed in to Calendar in this window?");
 }
 
-function gridSignature() {
-  const rows = Array.from(document.querySelectorAll('[role="main"] [role="grid"] [role="row"]'));
-  const ids = [];
-  for (const row of rows) {
-    const button = row.querySelector('[role="button"][data-eventid]');
-    if (button) ids.push(button.getAttribute("data-eventid") || "");
-  }
-  return mainHeadingLabel() + "|" + ids.length + "|" + ids.slice(0, 3).join(",") + "|" + (ids[ids.length - 1] || "");
+function eventRows() {
+  return Array.from(document.querySelectorAll('[role="main"] [role="grid"] [role="row"]')).filter((row) =>
+    row.querySelector('[role="button"][data-eventid]')
+  );
 }
 
-async function waitForAgendaDate(date) {
+function parseHeadingEventCount(label) {
+  const text = String(label || "").trim();
+  if (!/^Schedule starting\b/i.test(text)) return null;
+  const match = text.match(/,\s*([\d,]+)\s+events?\b/i);
+  if (match) return Number(match[1].replace(/,/g, ""));
+  if (!/\bevents?\b/i.test(text)) return 0;
+  return null;
+}
+
+function eventRangeResourceCount() {
+  try {
+    return performance.getEntriesByType("resource").filter((entry) => /fetcheventrange/i.test(entry.name || "")).length;
+  } catch (error) {
+    return -1;
+  }
+}
+
+function lookForMoreButton() {
+  return (
+    Array.from(document.querySelectorAll('button, [role="button"]')).find((button) => {
+      if (!visible(button)) return false;
+      const label = (button.getAttribute("aria-label") || button.innerText || "").replace(/\s+/g, " ").trim();
+      return /^look for more$/i.test(label);
+    }) || null
+  );
+}
+
+function showingUntilDate() {
+  const main = document.querySelector('[role="main"]');
+  const text = main ? main.innerText || "" : "";
+  const match = text.match(/Showing events until ([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})/);
+  if (!match) return null;
+  const key = match[1].slice(0, 3).toLowerCase();
+  const monthNames = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const month = monthNames[key];
+  if (!month) return null;
+  return { year: Number(match[3]), month, day: Number(match[2]) };
+}
+
+function agendaSignature() {
+  const rows = eventRows();
+  const keys = rows.map((row) => {
+    const button = row.querySelector('[role="button"][data-eventid]');
+    if (!button) return "";
+    return (button.getAttribute("data-eventid") || "") + "|" + (button.getAttribute("aria-label") || "");
+  });
+  const footer = showingUntilDate();
+  const footerText = footer ? isoOf(footer) : "";
+  return mainHeadingLabel() + "|" + keys.join(";") + "|" + footerText + "|" + (lookForMoreButton() ? "more" : "");
+}
+
+async function waitForAgendaLoaded(date) {
   const wanted = humanDate(date);
-  const deadline = Date.now() + 20000;
+  const deadline = Date.now() + 30000;
+  let lastResourceCount = eventRangeResourceCount();
+  let lastResourceChange = Date.now();
   let lastSignature = null;
-  let stableSince = 0;
+  let signatureSince = Date.now();
+  let countMatchSince = 0;
+  let lastCountMatched = false;
   while (Date.now() < deadline) {
     if (isForbiddenPage()) {
       throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
     }
-    const label = mainHeadingLabel();
-    if (label.includes("Schedule starting") && label.includes(wanted)) {
-      const grid = document.querySelector('[role="main"] [role="grid"]');
-      const main = document.querySelector('[role="main"]');
-      if (grid || /no events/i.test(main ? main.innerText : "")) {
-        const signature = gridSignature();
-        const now = Date.now();
-        if (signature !== lastSignature) {
-          lastSignature = signature;
-          stableSince = now;
-        } else if (now - stableSince >= 600) {
-          return;
+    const heading = mainHeadingLabel();
+    if (heading.includes("Schedule starting") && heading.includes(wanted)) {
+      const headingCount = parseHeadingEventCount(heading);
+      const rows = eventRows().length;
+      const resources = eventRangeResourceCount();
+      const now = Date.now();
+      if (resources !== lastResourceCount) {
+        lastResourceCount = resources;
+        lastResourceChange = now;
+      }
+      const countOk = headingCount !== null && rows === headingCount;
+      if (countOk) {
+        if (!lastCountMatched) {
+          lastCountMatched = true;
+          countMatchSince = now;
         }
+      } else {
+        lastCountMatched = false;
+        countMatchSince = 0;
+      }
+      const signature = agendaSignature();
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        signatureSince = now;
+      }
+      const resourceQuiet = resources < 0 ? now - signatureSince >= 2500 : now - lastResourceChange >= 1200;
+      if (countOk && resourceQuiet && now - signatureSince >= 350 && now - countMatchSince >= 350) {
+        return { headingCount, rows, resources };
       }
     }
-    await kit.sleep(150);
+    await kit.sleep(100);
   }
-  throw new Error("Google Calendar didn't open the agenda for " + wanted + ": is the page signed in?");
+  throw new Error("Google Calendar's agenda didn't finish loading for " + wanted + ".");
+}
+
+async function confirmAgendaStable(date) {
+  const wanted = humanDate(date);
+  const deadline = Date.now() + 15000;
+  let lastResourceCount = eventRangeResourceCount();
+  let lastResourceChange = Date.now();
+  let candidate = agendaSignature();
+  let candidateSince = Date.now();
+  while (Date.now() < deadline) {
+    if (isForbiddenPage()) {
+      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
+    }
+    await kit.sleep(100);
+    const heading = mainHeadingLabel();
+    if (!(heading.includes("Schedule starting") && heading.includes(wanted))) continue;
+    const resources = eventRangeResourceCount();
+    const now = Date.now();
+    if (resources !== lastResourceCount) {
+      lastResourceCount = resources;
+      lastResourceChange = now;
+    }
+    const headingCount = parseHeadingEventCount(heading);
+    const rows = eventRows().length;
+    const signature = agendaSignature();
+    if (signature !== candidate) {
+      candidate = signature;
+      candidateSince = now;
+    }
+    const countOk = headingCount !== null && rows === headingCount;
+    const resourceQuiet = resources < 0 ? now - candidateSince >= 2000 : now - lastResourceChange >= 1200;
+    if (countOk && resourceQuiet && now - candidateSince >= 1000) return candidate;
+  }
+  throw new Error("Google Calendar's agenda for " + wanted + " kept changing and didn't settle.");
+}
+
+async function waitForAgendaDate(date) {
+  await waitForAgendaLoaded(date);
 }
 
 async function openAgendaDate(date) {
@@ -418,6 +522,30 @@ async function openAgendaDate(date) {
   await waitForAgendaDate(date);
 }
 
+function readAgendaRows() {
+  const events = [];
+  const unparsedEvents = [];
+  let chunkLastDate = null;
+  let eventRowCount = 0;
+  for (const row of eventRows()) {
+    eventRowCount += 1;
+    const event = eventFromRow(row);
+    if (!event) continue;
+    if (event.unparsed) {
+      unparsedEvents.push(event);
+      if (event.date) {
+        const key = isoOf(event.date);
+        if (!chunkLastDate || key > chunkLastDate) chunkLastDate = key;
+      }
+      continue;
+    }
+    events.push(event);
+    const startKey = event.start.slice(0, 10);
+    if (!chunkLastDate || startKey > chunkLastDate) chunkLastDate = startKey;
+  }
+  return { events, unparsedEvents, chunkLastDate, eventRowCount };
+}
+
 async function readAgendaRange(from, to) {
   const fromKey = isoOf(from);
   const toKey = isoOf(to);
@@ -427,62 +555,155 @@ async function readAgendaRange(from, to) {
   let currentStart = from;
   let coveredThrough = null;
   let complete = false;
+  let reason = "";
   let chunks = 0;
-  let lastLoadedDate = null;
-  while (true) {
-    if (chunks >= 40) break;
-    if (kit.timeLeft() < 8000) break;
+  let lookMoreClicks = 0;
+  let lastProvenDate = null;
+  const mergeRows = (rows) => {
+    let added = 0;
+    for (const event of rows.events) {
+      const key = event.eventId + "|" + event.start;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      events.push(event);
+      added += 1;
+    }
+    for (const event of rows.unparsedEvents) {
+      const dateKey = event.date ? isoOf(event.date) : null;
+      const key = "unparsed|" + (event.eventId || "") + "|" + (dateKey || "") + "|" + (event.title || "");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unparsedEvents.push(event);
+      added += 1;
+    }
+    return added;
+  };
+
+  while (!complete) {
+    if (chunks >= 40) {
+      reason = "stopped after 40 agenda pages";
+      break;
+    }
+    if (kit.timeLeft() < 10000) {
+      reason = "ran short of time";
+      break;
+    }
     await openAgendaDate(currentStart);
     chunks += 1;
-    const rows = kit.findAll('[role="main"] [role="grid"] [role="row"]');
-    let chunkLastDate = null;
-    let newCount = 0;
-    for (const row of rows) {
-      const event = eventFromRow(row);
-      if (!event) continue;
-      if (event.unparsed) {
-        const dateKey = event.date ? isoOf(event.date) : null;
-        if (dateKey && (dateKey < fromKey || dateKey > toKey)) continue;
-        const key = "unparsed|" + (event.eventId || "") + "|" + (dateKey || "") + "|" + (event.title || "");
-        if (!seen.has(key)) {
-          seen.add(key);
-          unparsedEvents.push(event);
-          newCount += 1;
+    let nextStart = null;
+    let movedOn = false;
+
+    while (true) {
+      let rows = readAgendaRows();
+      let footerDate = showingUntilDate();
+      let lookMore = lookForMoreButton();
+      let confirmed = false;
+      if (rows.eventRowCount < 40) {
+        await confirmAgendaStable(currentStart);
+        confirmed = true;
+        rows = readAgendaRows();
+        footerDate = showingUntilDate();
+        lookMore = lookForMoreButton();
+      }
+      mergeRows(rows);
+      let sawAfterTo =
+        rows.events.some((event) => event.start.slice(0, 10) > toKey) ||
+        rows.unparsedEvents.some((event) => event.date && isoOf(event.date) > toKey);
+
+      if (sawAfterTo) {
+        complete = true;
+        coveredThrough = toKey;
+        break;
+      }
+
+      if (footerDate && isoOf(footerDate) >= toKey) {
+        if (!confirmed) {
+          await confirmAgendaStable(currentStart);
+          rows = readAgendaRows();
+          footerDate = showingUntilDate();
+          lookMore = lookForMoreButton();
+          mergeRows(rows);
+          sawAfterTo =
+            rows.events.some((event) => event.start.slice(0, 10) > toKey) ||
+            rows.unparsedEvents.some((event) => event.date && isoOf(event.date) > toKey);
+          if (sawAfterTo) {
+            complete = true;
+            coveredThrough = toKey;
+            break;
+          }
         }
-        continue;
+        if (footerDate && isoOf(footerDate) >= toKey) {
+          complete = true;
+          coveredThrough = toKey;
+          break;
+        }
       }
-      const startKey = event.start.slice(0, 10);
-      if (!chunkLastDate || startKey > chunkLastDate) chunkLastDate = startKey;
-      const key = event.eventId + "|" + event.start;
-      if (!seen.has(key)) {
-        seen.add(key);
-        events.push(event);
-        newCount += 1;
+
+      if (footerDate && isoOf(footerDate) < toKey) {
+        lastProvenDate = isoOf(footerDate);
+        if (lookMore) {
+          if (lookMoreClicks >= 20) {
+            reason = "stopped after 20 Look for more clicks";
+            coveredThrough = isoOf(footerDate);
+            break;
+          }
+          const beforeSignature = agendaSignature();
+          lookMore.click();
+          lookMoreClicks += 1;
+          await kit.sleep(100);
+          await waitForAgendaLoaded(currentStart);
+          const afterSignature = agendaSignature();
+          if (afterSignature === beforeSignature) {
+            reason = "Look for more didn't advance the agenda";
+            coveredThrough = isoOf(footerDate);
+            break;
+          }
+          continue;
+        }
+        nextStart = addDays(footerDate, 1);
+        movedOn = true;
+        break;
       }
-    }
-    if (!chunkLastDate) {
-      complete = true;
-      coveredThrough = toKey;
+
+      if (rows.chunkLastDate) {
+        lastProvenDate = rows.chunkLastDate;
+        if (rows.chunkLastDate === isoOf(currentStart)) {
+          reason = "couldn't advance past " + rows.chunkLastDate + " (more events on that day than one agenda page)";
+          coveredThrough = isoOf(addDays(currentStart, -1));
+          break;
+        }
+        nextStart = parseIsoDate(rows.chunkLastDate, "next start");
+        movedOn = true;
+        break;
+      }
+
+      if (rows.eventRowCount === 0) {
+        reason = "the agenda showed no events and no end-of-schedule marker";
+        coveredThrough = lastProvenDate || isoOf(addDays(from, -1));
+        break;
+      }
+
+      reason = "couldn't find a date to move on to";
+      coveredThrough = lastProvenDate || isoOf(addDays(from, -1));
       break;
     }
-    lastLoadedDate = chunkLastDate;
-    if (chunkLastDate > toKey) {
-      complete = true;
-      coveredThrough = toKey;
+
+    if (complete) break;
+    if (reason) break;
+    if (!movedOn || !nextStart) {
+      reason = "couldn't move on to the next agenda date";
       break;
     }
-    if (newCount === 0) {
-      complete = true;
-      coveredThrough = toKey;
-      break;
-    }
-    currentStart = parseIsoDate(chunkLastDate, "date");
+    currentStart = nextStart;
   }
-  if (!complete) coveredThrough = lastLoadedDate || fromKey;
+
+  if (!complete) {
+    coveredThrough = coveredThrough || lastProvenDate || isoOf(addDays(from, -1));
+  }
   const inRange = events.filter(
     (event) => event.start.slice(0, 10) <= toKey && isoOf(lastDateOf(event)) >= fromKey
   );
-  return { events: inRange, unparsedEvents, complete, coveredThrough, chunks };
+  return { events: inRange, unparsedEvents, complete, coveredThrough, chunks, reason };
 }
 
 const inputs = kit.inputs;
@@ -528,6 +749,7 @@ if (!loaded.complete) {
   const nextDay = addDays(parseIsoDate(loaded.coveredThrough, "completeThrough"), 1);
   notes.push(
     "list may be incomplete: complete through " + loaded.coveredThrough +
+      (loaded.reason ? " (" + loaded.reason + ")" : "") +
       "; run again with start-date " + isoOf(nextDay) + " to continue"
   );
 }

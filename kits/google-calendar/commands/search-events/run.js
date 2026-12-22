@@ -280,78 +280,129 @@ function isForbiddenPage() {
   return /403/.test(document.title || "") || /Error 403/i.test(document.body ? document.body.innerText : "");
 }
 
-function gridSignature() {
-  const rows = Array.from(document.querySelectorAll('[role="main"] [role="grid"] [role="row"]'));
-  const ids = [];
-  for (const row of rows) {
-    const button = row.querySelector('[role="button"][data-eventid]');
-    if (button) ids.push(button.getAttribute("data-eventid") || "");
-  }
-  return mainHeadingLabel() + "|" + ids.length + "|" + ids.slice(0, 3).join(",") + "|" + (ids[ids.length - 1] || "");
+function eventRows() {
+  return Array.from(document.querySelectorAll('[role="main"] [role="grid"] [role="row"]')).filter((row) =>
+    row.querySelector('[role="button"][data-eventid]')
+  );
 }
 
-{
-  const deadline = Date.now() + 20000;
-  let loaded = false;
+function searchHeadingCount(label) {
+  const text = String(label || "").trim();
+  if (!/^Search results\./i.test(text)) return null;
+  if (/No events found/i.test(text)) return 0;
+  const match = text.match(/([\d,]+)\s+events?\s+found/i);
+  return match ? Number(match[1].replace(/,/g, "")) : null;
+}
+
+function searchResourceCount() {
+  try {
+    return performance
+      .getEntriesByType("resource")
+      .filter((entry) => /\/calendar\/u\/0\/(?:search|sync\.(?:fetch|prefetch)eventrange)/i.test(entry.name || "")).length;
+  } catch (error) {
+    return -1;
+  }
+}
+
+function searchSignature() {
+  const rows = eventRows();
+  const keys = rows.map((row) => {
+    const button = row.querySelector('[role="button"][data-eventid]');
+    if (!button) return "";
+    return (button.getAttribute("data-eventid") || "") + "|" + (button.getAttribute("aria-label") || "");
+  });
+  const main = document.querySelector('[role="main"]');
+  const mainText = main ? main.innerText || "" : "";
+  return mainHeadingLabel() + "|" + keys.join(";") + "|" + (/No results found/i.test(mainText) ? "empty" : "");
+}
+
+async function waitForSearchLoaded() {
+  const deadline = Date.now() + 30000;
+  let lastResourceCount = searchResourceCount();
+  let lastResourceChange = Date.now();
+  let lastSignature = null;
+  let signatureSince = Date.now();
+  let countMatchSince = 0;
+  let lastCountMatched = false;
   while (Date.now() < deadline) {
     if (isForbiddenPage()) {
       throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
     }
-    if (document.querySelector('[role="main"], [role="main"] h1')) {
-      loaded = true;
-      break;
+    const heading = mainHeadingLabel();
+    const headingCount = searchHeadingCount(heading);
+    if (headingCount !== null) {
+      const rows = eventRows().length;
+      const resources = searchResourceCount();
+      const now = Date.now();
+      if (resources !== lastResourceCount) {
+        lastResourceCount = resources;
+        lastResourceChange = now;
+      }
+      const countOk = rows === headingCount;
+      if (countOk) {
+        if (!lastCountMatched) {
+          lastCountMatched = true;
+          countMatchSince = now;
+        }
+      } else {
+        lastCountMatched = false;
+        countMatchSince = 0;
+      }
+      const signature = searchSignature();
+      if (signature !== lastSignature) {
+        lastSignature = signature;
+        signatureSince = now;
+      }
+      const resourceQuiet = resources < 0 ? now - signatureSince >= 2500 : now - lastResourceChange >= 1200;
+      if (countOk && resourceQuiet && now - signatureSince >= 350 && now - countMatchSince >= 350) {
+        return { headingCount, rows, resources };
+      }
     }
-    await kit.sleep(150);
-  }
-  if (!loaded) throw new Error("Google Calendar didn't load: are you signed in to Calendar in this window?");
-}
-let heading = mainHeadingLabel();
-if (!/^Search results\./i.test(heading.trim())) {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline && !/^Search results\./i.test(mainHeadingLabel().trim())) {
-    if (isForbiddenPage()) {
-      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
-    }
-    await kit.sleep(150);
-  }
-  heading = mainHeadingLabel();
-}
-if (!/^Search results\./i.test(heading.trim())) {
-  throw new Error("Google Calendar's search results didn't appear: are you signed in to Calendar in this window?");
-}
-// Google Calendar briefly shows "No events found" before the search finishes: wait for a grid or the empty-result note.
-let lastSignature = null;
-let stableSince = 0;
-let sawNoResults = false;
-const deadline = Date.now() + 15000;
-while (Date.now() < deadline) {
-  const main = document.querySelector('[role="main"]');
-  const mainText = main ? main.innerText || "" : "";
-  if (/no results found/i.test(mainText)) {
-    sawNoResults = true;
-    break;
-  }
-  const grid = document.querySelector('[role="main"] [role="grid"]');
-  if (grid) {
-    const signature = gridSignature();
-    const now = Date.now();
-    if (signature !== lastSignature) {
-      lastSignature = signature;
-      stableSince = now;
-    } else if (now - stableSince >= 600) {
-      break;
-    }
-  }
-  await kit.sleep(150);
-}
-if (sawNoResults || !document.querySelector('[role="main"] [role="grid"]')) {
-  const main = document.querySelector('[role="main"]');
-  if (sawNoResults || (main && /no results found/i.test(main.innerText || ""))) {
-    return { count: 0, events: [], note: "no events matched this search" };
+    await kit.sleep(100);
   }
   throw new Error("Google Calendar's search results didn't finish loading.");
 }
-heading = mainHeadingLabel();
+
+async function confirmSearchStable() {
+  const deadline = Date.now() + 15000;
+  let lastResourceCount = searchResourceCount();
+  let lastResourceChange = Date.now();
+  let candidate = searchSignature();
+  let candidateSince = Date.now();
+  while (Date.now() < deadline) {
+    if (isForbiddenPage()) {
+      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
+    }
+    await kit.sleep(100);
+    const heading = mainHeadingLabel();
+    const headingCount = searchHeadingCount(heading);
+    if (headingCount === null) continue;
+    const resources = searchResourceCount();
+    const now = Date.now();
+    if (resources !== lastResourceCount) {
+      lastResourceCount = resources;
+      lastResourceChange = now;
+    }
+    const rows = eventRows().length;
+    const signature = searchSignature();
+    if (signature !== candidate) {
+      candidate = signature;
+      candidateSince = now;
+    }
+    const countOk = rows === headingCount;
+    const resourceQuiet = resources < 0 ? now - candidateSince >= 2000 : now - lastResourceChange >= 1200;
+    if (countOk && resourceQuiet && now - candidateSince >= 1000) return candidate;
+  }
+  throw new Error("Google Calendar's search results kept changing and didn't settle.");
+}
+
+await waitForSearchLoaded();
+await confirmSearchStable();
+let heading = mainHeadingLabel();
+const loadedCount = searchHeadingCount(heading);
+if (loadedCount === 0) {
+  return { count: 0, events: [], note: "no events matched this search" };
+}
 
 const max = Number(kit.inputs.max) || 100;
 const totalMatch = heading.match(/(\d[\d,]*)\s+events?\s+found/i);

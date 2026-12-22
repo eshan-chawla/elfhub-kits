@@ -89,9 +89,11 @@ and works one event at a time at a human pace.
 - `draft-event` fills the editor with simulated typing so Google Calendar's own date and time widgets accept the
   values; it never clicks Save. `save-event` only works on the editor left open in the same browser session.
 - Google Calendar's search shows at most 200 results per search. `list-events` and `find-free-time` read the agenda
-  from the start date in batches of about 40 events, moving on with the mini calendar until the range is covered; if
-  they have to stop early, `completeThrough` and the note say the last date that is complete. Ranges far in the past
-  or future may need several mini-calendar clicks (up to 6 years).
+  from the start date in batches of about 40 events, moving on with the mini calendar until the range is covered.
+  They wait for the agenda heading's event count to agree with the drawn rows and for the page's own
+  `fetcheventrange` requests to go quiet, and confirm short or empty pages with a second agreeing read; if a page
+  never settles they fail with a clear error. If they have to stop early, `completeThrough` and the note say the
+  last date that is complete. Ranges far in the past or future may need several mini-calendar clicks (up to 6 years).
 - Google Calendar briefly returns an `Error 403 (Forbidden)` page after rapid repeated loads. That page has no retry
   control the commands can click, so they fail with a clear message asking you to wait a few seconds and run again.
 - Attaching files, recurrence rules, reminders, colors, calendar selection and settings are not changed by these
