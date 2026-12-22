@@ -1,0 +1,29 @@
+{
+  "name": "Fill application",
+  "description": "Fills the application form in front of it from the inputs given and stops before Submit: name, email, phone, links and answers to the form's questions. Runs on a Greenhouse posting page (the form is on the posting), a Lever apply page (jobs.lever.co/<company>/<posting id>/apply) or an Ashby application page (jobs.ashbyhq.com/<company>/<posting id>/application) — read-job-posting returns that address as applyLink, and read-application-form lists the questions. Never fills voluntary self-identification, legal declarations or consent questions, résumé or cover-letter uploads, or fields that load choices as you type; those are listed in leftForTheUser, along with any question the inputs don't answer. Leaves the form open for submit-application.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "full-name": { "type": "string", "description": "The applicant's full name; a Greenhouse form's first and last name fields are split from it" },
+      "email": { "type": "string", "description": "The applicant's email address" },
+      "phone": { "type": "string", "description": "The applicant's phone number, with country code", "default": "" },
+      "location": { "type": "string", "description": "City or country for a plain-text location field (location fields that load choices as you type are left for the user)", "default": "" },
+      "links": { "type": "string", "description": "Links for the form's link fields, one per line: \"Label: URL\" (e.g. \"LinkedIn: https://…\") or just a URL (linkedin.com, github.com and x.com/twitter.com are matched to their fields)", "default": "" },
+      "answers": { "type": "string", "description": "Answers to the form's other questions, one per line as \"Question: answer\"; the question text is matched against the form's labels (write enough of it to be unique). For a dropdown or yes/no, the answer is the choice's text (e.g. \"Yes\"). Never used for self-identification or legal-declaration questions.", "default": "" },
+      "job-link": { "type": "string", "description": "The form page's address, from read-job-posting's applyLink: when given, the command refuses if a different page is in front", "default": "" }
+    },
+    "required": ["full-name", "email"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" }, "description": "The questions this run filled, by their label on the form" },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" }, "description": "Every question left for the user, with the reason: self-identification, legal declaration, upload, autocomplete, or not answered by the inputs" },
+      "note": { "type": "string", "description": "Present when something couldn't be read or an answer line didn't match" }
+    }
+  },
+  "doneWhen": "Every question the inputs cover is filled and confirmed in the form, nothing is sent, and every question left blank (self-identification, legal declarations, uploads, autocompletes, unanswered questions) is listed in leftForTheUser.",
+  "timeoutSeconds": 120
+}

@@ -1,0 +1,15 @@
+{
+  "kitSpec": "0.1",
+  "name": "Job Applications",
+  "version": "1.0.0",
+  "description": "Lists open roles, reads job postings and application forms, fills applications without sending them, and submits as a separate confirmed step on Greenhouse, Lever and Ashby job boards.",
+  "targets": {
+    "sites": ["boards.greenhouse.io", "job-boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com"]
+  },
+  "effects": ["read", "navigate", "fill", "submit"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["jobs"],
+  "requires": { "kinds": ["page"] }
+}

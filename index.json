@@ -56,6 +56,43 @@
       ]
     },
     {
+      "slug": "job-applications",
+      "name": "Job Applications",
+      "description": "Lists open roles, reads job postings and application forms, fills applications without sending them, and submits as a separate confirmed step on Greenhouse, Lever and Ashby job boards.",
+      "version": "1.0.0",
+      "file": "packages/job-applications-1.0.0.kit",
+      "size": 107253,
+      "sha256": "9247c9b7e0d31f2690264e4aa22e82493d1bb439b6d817216415005715dde98d",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "boards.greenhouse.io",
+        "job-boards.greenhouse.io",
+        "jobs.lever.co",
+        "jobs.ashbyhq.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate",
+        "fill",
+        "submit"
+      ],
+      "commands": [
+        "fill-application",
+        "list-open-roles",
+        "read-application-form",
+        "read-job-posting",
+        "submit-application"
+      ],
+      "categories": [
+        "jobs"
+      ]
+    },
+    {
       "slug": "linkedin",
       "name": "LinkedIn",
       "description": "Reads LinkedIn for you, starting with the connection invitations waiting for you.",
