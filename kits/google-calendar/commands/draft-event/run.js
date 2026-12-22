@@ -221,13 +221,10 @@ if (kit.inputs.guests) {
   }
 }
 
-const result = {
+return {
   filled,
   leftForTheUser,
   note:
     "The event editor is open with these fields filled; nothing has been saved and no guest has been emailed. " +
     "Run save-event to save it (Google Calendar may email guests invitations), or close the editor to discard it.",
 };
-// Google Calendar briefly rate-limits rapid reloads after editing; leave a short pause.
-await kit.sleep(3000);
-return result;

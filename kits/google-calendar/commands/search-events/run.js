@@ -1,8 +1,9 @@
-// Lists what Google Calendar's own search finds for a query.
+// Shared parsing helpers (kept identical in list-events, search-events and find-free-time).
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function pad2(number) {
   return String(number).padStart(2, "0");
@@ -30,6 +31,18 @@ function addDays(date, days) {
   return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
 }
 
+function weekdayOf(date) {
+  return new Date(Date.UTC(date.year, date.month - 1, date.day)).getUTCDay();
+}
+
+function weekdayName(date) {
+  return WEEKDAYS[weekdayOf(date)];
+}
+
+function humanDate(date) {
+  return weekdayName(date) + ", " + MONTHS[date.month - 1] + " " + date.day + ", " + date.year;
+}
+
 function timeFromParts(hour, minute, meridiem) {
   let hours = hour;
   if (meridiem) {
@@ -41,49 +54,101 @@ function timeFromParts(hour, minute, meridiem) {
 }
 
 function parseTimeRange(text) {
-  const source = String(text || "");
-  const withMeridiem = source.match(
-    /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[–-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i
-  );
-  if (withMeridiem) {
-    let startMeridiem = withMeridiem[3];
-    const endMeridiem = withMeridiem[6];
-    const startHour = Number(withMeridiem[1]);
-    const endHour = Number(withMeridiem[4]);
-    if (!startMeridiem) {
+  const source = String(text || "").replace(/\s+/g, " ").trim();
+  const match = source.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*[-–—]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return null;
+  const startHourRaw = Number(match[1]);
+  const startMinute = match[2] !== undefined ? Number(match[2]) : 0;
+  let startMeridiem = match[3] ? match[3].toLowerCase() : null;
+  const endHourRaw = Number(match[4]);
+  const endMinute = match[5] !== undefined ? Number(match[5]) : 0;
+  let endMeridiem = match[6] ? match[6].toLowerCase() : null;
+  if (startMinute > 59 || endMinute > 59) return null;
+  if (!startMeridiem && !endMeridiem) {
+    if (startHourRaw > 23 || endHourRaw > 23) return null;
+  } else {
+    if (startHourRaw < 1 || startHourRaw > 12 || endHourRaw < 1 || endHourRaw > 12) return null;
+    if (!startMeridiem && endMeridiem) {
       startMeridiem = endMeridiem;
-      if (endMeridiem.toLowerCase() === "pm" && startHour > endHour && startHour !== 12) startMeridiem = "am";
+      if (endMeridiem === "pm") {
+        if (startHourRaw === 12) startMeridiem = "pm";
+        else if (endHourRaw === 12 || startHourRaw > endHourRaw) startMeridiem = "am";
+      } else if (endMeridiem === "am") {
+        if (startHourRaw === 12) startMeridiem = "am";
+        else if (startHourRaw > endHourRaw) startMeridiem = "pm";
+      }
+    } else if (startMeridiem && !endMeridiem) {
+      endMeridiem = startMeridiem;
+      if (startMeridiem === "pm") {
+        if (endHourRaw === 12) endMeridiem = "pm";
+        else if (endHourRaw < startHourRaw) endMeridiem = "am";
+      } else if (startMeridiem === "am") {
+        if (endHourRaw === 12) endMeridiem = "pm";
+        else if (endHourRaw < startHourRaw) endMeridiem = "pm";
+      }
     }
-    const start = timeFromParts(startHour, withMeridiem[2] ? Number(withMeridiem[2]) : 0, startMeridiem);
-    const end = timeFromParts(endHour, withMeridiem[5] ? Number(withMeridiem[5]) : 0, endMeridiem);
-    return { start, end };
   }
-  const withColons = source.match(
-    /\b(\d{1,2}):(\d{2})\s*(am|pm)?\s*[–-]\s*(\d{1,2}):(\d{2})\s*(am|pm)?\b/i
-  );
-  if (withColons) {
-    let startMeridiem = withColons[3];
-    const endMeridiem = withColons[6];
-    if (!startMeridiem) startMeridiem = endMeridiem;
-    const start = timeFromParts(Number(withColons[1]), Number(withColons[2]), startMeridiem);
-    const end = timeFromParts(Number(withColons[4]), Number(withColons[5]), endMeridiem);
-    return { start, end };
-  }
-  return null;
+  const start = timeFromParts(startHourRaw, startMinute, startMeridiem);
+  const end = timeFromParts(endHourRaw, endMinute, endMeridiem);
+  if (start.hours > 23 || end.hours > 23) return null;
+  return { start, end };
 }
 
-function parseAriaLabel(label) {
+function parseTimeCellText(text) {
+  const trimmed = String(text || "").replace(/\s+/g, " ").trim();
+  if (/^all day$/i.test(trimmed)) return { allDay: true, times: null };
+  if (!trimmed) return null;
+  const times = parseTimeRange(trimmed);
+  if (!times) return null;
+  return { allDay: false, times };
+}
+
+function splitLabelAfterTitle(label, title) {
+  let text = String(label || "").replace(/\s+/g, " ").trim();
+  let allDayPrefix = false;
+  if (/^all day,\s*/i.test(text)) {
+    allDayPrefix = true;
+    text = text.replace(/^all day,\s*/i, "");
+  }
+  const cleanTitle = String(title || "").replace(/\s+/g, " ").trim();
+  let titleRemoved = false;
+  if (cleanTitle && text.startsWith(cleanTitle)) {
+    text = text.slice(cleanTitle.length).replace(/^,\s*/, "");
+    titleRemoved = true;
+  } else if (cleanTitle) {
+    const calendarIndex = text.indexOf("Calendar: ");
+    if (calendarIndex >= 0) text = text.slice(calendarIndex);
+  }
+  return { text, allDayPrefix, titleRemoved };
+}
+
+function calendarFromRemainder(text) {
+  const match = String(text || "").match(
+    /Calendar: (.*?)(?=, Location: |, (?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:[-–—]|\b)|$)/
+  );
+  return match ? match[1].trim() : "";
+}
+
+function parseMetaFromRemainder(text) {
   const result = { place: "", date: null, endDate: null, times: null };
-  const text = String(label || "");
-  const locationMatch = text.match(
-    /(?:^|, )Location: (.+?)(?=, (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}(?:[–-]|\b)|$)/
+  const source = String(text || "");
+  const calendarIndex = source.indexOf("Calendar: ");
+  if (calendarIndex >= 0) {
+    const beforeCalendar = source.slice(0, calendarIndex).replace(/^[,\s]+|[,\s]+$/g, "").trim();
+    if (beforeCalendar) {
+      const parsedTimes = parseTimeRange(beforeCalendar);
+      if (parsedTimes) result.times = parsedTimes;
+    }
+  }
+  const locationMatch = source.match(
+    /(?:^|, )Location: (.+?)(?=, (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}(?:[-–—]|\b)|$)/
   );
   if (locationMatch) result.place = locationMatch[1].trim();
-  const dateMatch = text.match(
-    /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:\s*[–-]\s*(?:(January|February|March|April|May|June|July|August|September|October|November|December)\s+)?(\d{1,2}))?,?\s*(\d{4})?/
+  const dateMatch = source.match(
+    /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:\s*[-–—]\s*(?:(January|February|March|April|May|June|July|August|September|October|November|December)\s+)?(\d{1,2}))?,?\s*(\d{4})\s*$/
   );
   if (dateMatch) {
-    const year = dateMatch[5] ? Number(dateMatch[5]) : new Date().getFullYear();
+    const year = Number(dateMatch[5]);
     const startMonth = MONTHS.indexOf(dateMatch[1]) + 1;
     const endMonth = dateMatch[3] ? MONTHS.indexOf(dateMatch[3]) + 1 : startMonth;
     result.date = { year, month: startMonth, day: Number(dateMatch[2]) };
@@ -91,8 +156,52 @@ function parseAriaLabel(label) {
       ? { year, month: endMonth, day: Number(dateMatch[4]) }
       : result.date;
   }
-  result.times = parseTimeRange(text);
   return result;
+}
+
+function parseDateFromCell(text) {
+  const match = String(text || "").match(
+    /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:,?\s*(\d{4}))?/
+  );
+  if (!match) return null;
+  const year = match[3] ? Number(match[3]) : new Date().getFullYear();
+  return { year, month: MONTHS.indexOf(match[1]) + 1, day: Number(match[2]) };
+}
+
+function parseEventFields(input) {
+  const title = String(input.title || "").trim();
+  const label = String(input.label || "");
+  const split = splitLabelAfterTitle(label, title);
+  const meta = parseMetaFromRemainder(split.text);
+  const timeCell = parseTimeCellText(input.timeCellText);
+  const allDay = timeCell ? timeCell.allDay : split.allDayPrefix;
+  const calendar = String(input.calendarCellText || "").trim() || calendarFromRemainder(split.text);
+  const date = meta.date || parseDateFromCell(input.dateCellText);
+  if (allDay) {
+    if (!date) return { unparsed: true, date: null };
+    const start = isoOf(date);
+    const lastDay = meta.endDate && isoOf(meta.endDate) > start ? meta.endDate : date;
+    return { title, allDay: true, start, end: isoOf(addDays(lastDay, 1)), calendar, location: meta.place };
+  }
+  let times = null;
+  if (timeCell && !timeCell.allDay) times = timeCell.times;
+  if (!times && split.titleRemoved && meta.times) times = meta.times;
+  if (!date || !times) return { unparsed: true, date: date || null };
+  const startDate = date;
+  let endDate = meta.endDate || date;
+  const startMinutes = times.start.hours * 60 + times.start.minutes;
+  const endMinutes = times.end.hours * 60 + times.end.minutes;
+  if (isoOf(endDate) <= isoOf(startDate) && endMinutes <= startMinutes) {
+    endDate = addDays(endDate, 1);
+  }
+  return {
+    title,
+    allDay: false,
+    start: isoOf(startDate) + "T" + pad2(times.start.hours) + ":" + pad2(times.start.minutes),
+    end: isoOf(endDate) + "T" + pad2(times.end.hours) + ":" + pad2(times.end.minutes),
+    calendar,
+    location: meta.place,
+  };
 }
 
 function eventFromRow(row) {
@@ -100,63 +209,75 @@ function eventFromRow(row) {
   if (!button) return null;
   const eventId = button.getAttribute("data-eventid") || "";
   if (!eventId) return null;
-  const label = button.getAttribute("aria-label") || "";
   const title = kit.text(button);
-  const meta = parseAriaLabel(label);
-  const cells = Array.from(row.querySelectorAll('[role="gridcell"]'));
+  const label = button.getAttribute("aria-label") || "";
   let timeCellText = "";
-  for (const cell of cells) {
-    const direct = Array.from(cell.childNodes)
-      .filter((node) => node.nodeType === 3)
-      .map((node) => node.textContent)
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (direct && (/^all day$/i.test(direct) || parseTimeRange(direct))) {
-      timeCellText = direct;
-      break;
+  const buttonCell = button.closest('[role="gridcell"]');
+  if (buttonCell && buttonCell.previousElementSibling && buttonCell.previousElementSibling.getAttribute("role") === "gridcell") {
+    timeCellText = kit.text(buttonCell.previousElementSibling);
+  }
+  if (!timeCellText) {
+    for (const cell of Array.from(row.querySelectorAll('[role="gridcell"]'))) {
+      if (cell === buttonCell) continue;
+      const direct = Array.from(cell.childNodes)
+        .filter((node) => node.nodeType === 3)
+        .map((node) => node.textContent)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (direct && (/^all day$/i.test(direct) || parseTimeRange(direct))) {
+        timeCellText = direct;
+        break;
+      }
     }
   }
-  const allDay = /^all day\b/i.test(label) || /^all day$/i.test(timeCellText);
+  let dateCellText = "";
+  const headingButton = row.querySelector('h2 button[aria-label]');
+  if (headingButton) dateCellText = headingButton.getAttribute("aria-label") || "";
+  if (!dateCellText) {
+    for (const cell of Array.from(row.querySelectorAll('[role="gridcell"]'))) {
+      if (cell === buttonCell) continue;
+      const direct = Array.from(cell.childNodes)
+        .filter((node) => node.nodeType === 3)
+        .map((node) => node.textContent)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (direct && /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}/.test(direct)) {
+        dateCellText = direct;
+        break;
+      }
+    }
+  }
   const calendarCell = row.querySelector("[data-text]");
-  let calendar = calendarCell ? (calendarCell.getAttribute("data-text") || "").trim() : "";
-  if (!calendar) {
-    const calendarMatch = label.match(/(?:^|, )Calendar: ([^,]+)/);
-    if (calendarMatch) calendar = calendarMatch[1].trim();
-  }
-  let eventPlace = meta.place;
-  if (!eventPlace) {
-    const placeElement = row.querySelector('[aria-label^="Location:"]');
-    if (placeElement) eventPlace = (placeElement.getAttribute("aria-label") || "").replace(/^Location:\s*/, "").trim();
-  }
-  const date = meta.date;
-  if (!date) return null;
-  let start;
-  let end;
-  if (allDay) {
-    start = isoOf(date);
-    const lastDay = meta.endDate && meta.endDate.month && isoOf(meta.endDate) > start ? meta.endDate : date;
-    end = isoOf(addDays(lastDay, 1));
-  } else {
-    const times = meta.times || parseTimeRange(timeCellText);
-    if (!times) return { unparsed: true };
-    start = isoOf(date) + "T" + pad2(times.start.hours) + ":" + pad2(times.start.minutes);
-    const endDate = meta.endDate || date;
-    end = isoOf(endDate) + "T" + pad2(times.end.hours) + ":" + pad2(times.end.minutes);
-  }
+  const calendarCellText = calendarCell ? calendarCell.getAttribute("data-text") || "" : "";
+  const parsed = parseEventFields({ title, label, timeCellText, calendarCellText, dateCellText });
+  if (!parsed) return null;
+  if (parsed.unparsed) return { unparsed: true, date: parsed.date || null, eventId, title };
   return {
-    title,
-    start,
-    end,
-    allDay,
-    calendar,
-    location: eventPlace,
+    eventId,
+    title: parsed.title,
+    start: parsed.start,
+    end: parsed.end,
+    allDay: parsed.allDay,
+    calendar: parsed.calendar,
+    location: parsed.location,
   };
 }
+
+function lastDateOf(event) {
+  if (event.allDay) return addDays(parseIsoDate(event.end, "end"), -1);
+  return parseIsoDate(event.end.slice(0, 10), "end");
+}
+// --- pure helpers end ---
 
 function mainHeadingLabel() {
   const heading = document.querySelector('[role="main"] h1');
   return heading ? (heading.getAttribute("aria-label") || heading.innerText || "") : "";
+}
+
+function isForbiddenPage() {
+  return /403/.test(document.title || "") || /Error 403/i.test(document.body ? document.body.innerText : "");
 }
 
 function gridSignature() {
@@ -169,16 +290,30 @@ function gridSignature() {
   return mainHeadingLabel() + "|" + ids.length + "|" + ids.slice(0, 3).join(",") + "|" + (ids[ids.length - 1] || "");
 }
 
-try {
-  await kit.waitFor('[role="main"], [role="main"] h1', 20000);
-} catch (waitingError) {
-  throw new Error("Google Calendar didn't load: are you signed in to Calendar in this window?");
+{
+  const deadline = Date.now() + 20000;
+  let loaded = false;
+  while (Date.now() < deadline) {
+    if (isForbiddenPage()) {
+      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
+    }
+    if (document.querySelector('[role="main"], [role="main"] h1')) {
+      loaded = true;
+      break;
+    }
+    await kit.sleep(150);
+  }
+  if (!loaded) throw new Error("Google Calendar didn't load: are you signed in to Calendar in this window?");
 }
-await kit.waitFor('[role="main"] h1', 15000);
 let heading = mainHeadingLabel();
 if (!/^Search results\./i.test(heading.trim())) {
   const deadline = Date.now() + 15000;
-  while (Date.now() < deadline && !/^Search results\./i.test(mainHeadingLabel().trim())) await kit.sleep(150);
+  while (Date.now() < deadline && !/^Search results\./i.test(mainHeadingLabel().trim())) {
+    if (isForbiddenPage()) {
+      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
+    }
+    await kit.sleep(150);
+  }
   heading = mainHeadingLabel();
 }
 if (!/^Search results\./i.test(heading.trim())) {
@@ -234,7 +369,14 @@ for (const row of kit.findAll('[role="main"] [role="grid"] [role="row"]')) {
   const key = event.title + "|" + event.start + "|" + event.calendar;
   if (seen.has(key)) continue;
   seen.add(key);
-  events.push(event);
+  events.push({
+    title: event.title,
+    start: event.start,
+    end: event.end,
+    allDay: event.allDay,
+    calendar: event.calendar,
+    location: event.location,
+  });
   if (events.length >= max) break;
 }
 

@@ -22,8 +22,10 @@ and works one event at a time at a human pace.
 - `list-events` (read, navigate): events in Google Calendar for one day or an inclusive date range, in the calendar's
   timezone — title, start, end, all-day flag, calendar name, location when shown, event id and a link. With no dates it
   lists today and the next 7 days; with only `start-date` it lists that day; with only `end-date` it lists from today
-  through `end-date`. Reads the Schedule (agenda) view, moving the mini calendar to the start date. By hand: open
-  Schedule in Google Calendar, go to the date, and read the list.
+  through `end-date`. Reads the Schedule (agenda) view, moving the mini calendar to the start date and moving on
+  when the agenda shows only its next batch (about 40 events); `completeThrough` says the last date the list is
+  complete through, and the note says if it stopped early. By hand: open Schedule in Google Calendar, go to the date,
+  and read the list (moving forward until the range is covered).
 - `search-events` (read, navigate): what Google Calendar's own search finds for a query, past and future — title, start, end, all-day flag, calendar
   and location. Calendar shows at most 200 results; the note says when there are more, so narrow the query. Search
   results don't carry an event id that opens in other views: run `list-events` for an event's date to get its
@@ -34,10 +36,15 @@ and works one event at a time at a human pace.
   Guests panel.
 - `find-free-time` (read, navigate): free slots of at least `min-minutes` between two dates (inclusive) inside working
   hours, worked out from the events shown in the calendar. Defaults: today and the next 7 days, 09:00–17:00, 30
-  minutes, weekdays only. All-day events count as busy for the whole day. By hand: look at the day's events and find
-  the gaps between them inside the working hours.
+  minutes, weekdays only. All-day events do not block time by default (their dates are returned in `allDayDates`; pass
+  `all-day-is-busy=true` to block those days). Timed events that can't be read leave their day out of the slots and
+  are listed in `uncertainDates` with a note. Today's slots start from the current time in the calendar's timezone
+  when the page shows it (otherwise the note says so). Reads the agenda until the whole range is covered, and
+  `completeThrough` says how far slots were checked. By hand: look at the day's events and find the gaps between them
+  inside the working hours.
 - `list-calendars` (read, navigate): the calendars in the left side list (My calendars and Other calendars) and
-  whether each one is currently shown (its checkbox ticked). By hand: open the side drawer and read the calendar list.
+  whether each one is currently shown (its checkbox ticked). Waits for the list rows to appear and settle; throws a
+  clear error if they never appear. By hand: open the side drawer and read the calendar list.
 - `draft-event` (fill, navigate): opens the new-event editor and fills title, date, start and end time, location,
   guests (as chips) and description, without saving. Returns what was filled and what was left for the user. The
   editor stays open for `save-event`; closing it discards the draft. Nothing is saved and no guest is emailed. By
@@ -49,11 +56,16 @@ and works one event at a time at a human pace.
 - `respond-to-invitation` (submit, message): answers an invitation for one event (by its `event-id` from `list-events`) with `yes`, `no` or `maybe` by
   clicking the response button on the event's details dialog. Saves the response on the event (submit) and sends the
   reply to the organizer (message). For a recurring invitation it chooses "This event" if Google Calendar asks.
-  Refuses if the event's dialog has no response buttons. By hand: open the invitation and click Yes, No or Maybe.
+  Refuses if the event's dialog has no response buttons. It only acts on a new prompt that appears after the click
+  and reports success only when the response is recorded and no prompt is left open. By hand: open the invitation and
+  click Yes, No or Maybe.
 - `delete-event` (delete, message): deletes one event by its `event-id` (from `list-events`) by clicking Delete on the event's details
   dialog. Removes the event (delete); if it has guests, Google Calendar may email them a cancellation (message).
   Refuses if the event's dialog has no Delete button (for example a holiday or a calendar the user can't change). For
-  a recurring event it chooses "This event" if Google Calendar asks. By hand: open the event and click Delete.
+  a recurring event it chooses "This event" if Google Calendar asks, and handles known follow-up prompts (This event,
+  Send cancellation, Delete) only inside a new dialog; it reports success only when no prompt is left open, and
+  returns `deleted: false` with a note for an unknown prompt. By hand: open the event and click Delete, then answer
+  any prompt Google Calendar shows.
 
 ## About Google Calendar
 
@@ -69,13 +81,19 @@ and works one event at a time at a human pace.
   start date onward; `list-events` and `find-free-time` filter to the requested range. Agenda rows and search results
   carry the event id, calendar, date/time and location; the event's own page (`read-event`) has guests, responses and
   the full description.
-- `find-free-time` treats every event shown (including all-day events) as busy; it does not read the "Show as"
-  (busy/free) setting of individual events. It defaults to weekdays only; pass `weekdays-only=false` to include
-  weekends.
+- `find-free-time` treats every timed event shown as busy; all-day events are returned in `allDayDates` and are
+  busy only when `all-day-is-busy=true`. It does not read the "Show as" (busy/free) setting of individual events. It
+  defaults to weekdays only; pass `weekdays-only=false` to include weekends. Event times come from the row's own time
+  cell first and the label with the title removed; an event whose time can't be read makes its day uncertain and that
+  day is left out of the slots.
 - `draft-event` fills the editor with simulated typing so Google Calendar's own date and time widgets accept the
   values; it never clicks Save. `save-event` only works on the editor left open in the same browser session.
-- Google Calendar's search shows at most 200 results per search. `list-events` and `find-free-time` show upcoming
-  events from the start date; ranges far in the past or future may need several mini-calendar clicks (up to 6 years).
+- Google Calendar's search shows at most 200 results per search. `list-events` and `find-free-time` read the agenda
+  from the start date in batches of about 40 events, moving on with the mini calendar until the range is covered; if
+  they have to stop early, `completeThrough` and the note say the last date that is complete. Ranges far in the past
+  or future may need several mini-calendar clicks (up to 6 years).
+- Google Calendar briefly returns an `Error 403 (Forbidden)` page after rapid repeated loads. That page has no retry
+  control the commands can click, so they fail with a clear message asking you to wait a few seconds and run again.
 - Attaching files, recurrence rules, reminders, colors, calendar selection and settings are not changed by these
   commands; leave them to the user in the editor.
 - Google Calendar's terms: the kit reads and acts only on the user's own account, at a human pace, one event at a

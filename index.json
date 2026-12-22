@@ -61,8 +61,8 @@
       "description": "Reads your Google Calendar: events for a day or range, search, one event's details and guests, free time between dates and working hours, and your calendars; drafts events and saves, responds to invitations or deletes one as separate, confirmed steps.",
       "version": "1.0.0",
       "file": "packages/google-calendar-1.0.0.kit",
-      "size": 101714,
-      "sha256": "781487a130f6d0cf4150b30b9de406caefa1e4ee2f3ce06b7484a5b6188417ca",
+      "size": 134790,
+      "sha256": "045faab40d12e8bd2b8535d97f7f804365597f623ed6f7576b33e46aa57b4b9e",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

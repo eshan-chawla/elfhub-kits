@@ -3,14 +3,30 @@ function visible(element) {
   return Boolean(element && (element.offsetParent || element.getClientRects().length));
 }
 
+function isForbiddenPage() {
+  return /403/.test(document.title || "") || /Error 403/i.test(document.body ? document.body.innerText : "");
+}
+
 const response = String(kit.inputs.response || "").toLowerCase();
 const buttonId = response === "yes" ? "xRsvpYesBu" : response === "no" ? "xRsvpNoBu" : response === "maybe" ? "xRsvpMaybeBu" : "";
 if (!buttonId) throw new Error("Give response as yes, no or maybe.");
 
-try {
-  await kit.waitFor("#xDetDlgCloseBu", 20000);
-} catch (waitingError) {
-  throw new Error("The event's details dialog didn't open: check the event id (it comes from list-events).");
+{
+  const deadline = Date.now() + 20000;
+  let opened = false;
+  while (Date.now() < deadline) {
+    if (isForbiddenPage()) {
+      throw new Error("Google Calendar returned Error 403 (Forbidden): Google briefly rate-limits rapid reloads. Wait a few seconds and run the command again.");
+    }
+    if (visible(document.getElementById("xDetDlgCloseBu"))) {
+      opened = true;
+      break;
+    }
+    await kit.sleep(150);
+  }
+  if (!opened) {
+    throw new Error("The event's details dialog didn't open: check the event id (it comes from list-events).");
+  }
 }
 
 const responseButton = document.getElementById(buttonId);
@@ -30,53 +46,85 @@ function pressedState(button) {
   );
 }
 const beforeState = pressedState(responseButton);
+const originalDialog = responseButton.closest('[role="dialog"]');
+const promptSelector = '[role="dialog"], [role="alertdialog"], [role="menu"]';
+const preexistingPrompts = new Set(kit.findAll(promptSelector).filter(visible));
 
-function clickVisibleByText(pattern) {
-  const candidates = kit.findAll('button, [role="button"], [role="menuitem"], [role="option"], [role="radio"]');
-  const match = candidates.find((element) => {
-    if (!visible(element)) return false;
-    const label = (element.getAttribute("aria-label") || element.innerText || "").replace(/\s+/g, " ").trim();
-    return pattern.test(label);
-  });
-  if (match) {
-    match.click();
-    return true;
+function newPrompts() {
+  return kit.findAll(promptSelector).filter(
+    (element) =>
+      visible(element) &&
+      !preexistingPrompts.has(element) &&
+      element !== originalDialog &&
+      !element.contains(responseButton)
+  );
+}
+
+function labelOf(element) {
+  return (element.getAttribute("aria-label") || element.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+const clicked = new Set();
+
+function clickInPrompts(prompts, pattern) {
+  for (const prompt of prompts) {
+    for (const element of Array.from(prompt.querySelectorAll('button, [role="button"], [role="menuitem"], [role="option"], [role="radio"]'))) {
+      if (!visible(element)) continue;
+      if (element === responseButton || element.id === "xRsvpYesBu" || element.id === "xRsvpNoBu" || element.id === "xRsvpMaybeBu") continue;
+      if (clicked.has(element)) continue;
+      if (!pattern.test(labelOf(element))) continue;
+      clicked.add(element);
+      element.click();
+      return true;
+    }
   }
   return false;
 }
 
 responseButton.click();
-await kit.sleep(400);
-if (clickVisibleByText(/^this event$/i)) {
-  await kit.sleep(300);
-  clickVisibleByText(/^(ok|send|save|respond|continue)$/i);
-  await kit.sleep(300);
-}
-
 let confirmed = false;
-const deadline = Date.now() + 10000;
+let recordedSince = 0;
+let unknownPrompt = false;
+const deadline = Date.now() + 12000;
 while (Date.now() < deadline) {
+  const prompts = newPrompts();
+  if (prompts.length) {
+    recordedSince = 0;
+    if (clickInPrompts(prompts, /^this event$/i)) {
+      await kit.sleep(250);
+      continue;
+    }
+    if (clickInPrompts(prompts, /^(ok|send|save|respond|confirm|continue)$/i)) {
+      await kit.sleep(250);
+      continue;
+    }
+    unknownPrompt = true;
+    break;
+  }
   const current = document.getElementById(buttonId);
-  if (!visible(current)) {
-    confirmed = true;
-    break;
+  const state = current ? pressedState(current) : "";
+  const recorded =
+    !visible(current) ||
+    (state && state !== beforeState) ||
+    !visible(document.getElementById("xDetDlgCloseBu"));
+  if (recorded) {
+    if (!recordedSince) recordedSince = Date.now();
+    if (Date.now() - recordedSince >= 1500) {
+      confirmed = true;
+      break;
+    }
+  } else {
+    recordedSince = 0;
   }
-  if (pressedState(current) && pressedState(current) !== beforeState) {
-    confirmed = true;
-    break;
-  }
-  if (!visible(document.getElementById("xDetDlgCloseBu"))) {
-    confirmed = true;
-    break;
-  }
-  await kit.sleep(200);
+  await kit.sleep(150);
 }
 
-return confirmed
-  ? { responded: true, response, eventId: kit.inputs["event-id"] }
-  : {
-      responded: false,
-      response,
-      eventId: kit.inputs["event-id"],
-      note: "The response button was clicked but Google Calendar didn't show it was recorded: check the event.",
-    };
+if (confirmed) return { responded: true, response, eventId: kit.inputs["event-id"] };
+return {
+  responded: false,
+  response,
+  eventId: kit.inputs["event-id"],
+  note: unknownPrompt
+    ? "Google Calendar is showing a confirmation prompt this command doesn't recognise; check the window and finish by hand."
+    : "The response button was clicked but Google Calendar didn't show it was recorded: check the event.",
+};
