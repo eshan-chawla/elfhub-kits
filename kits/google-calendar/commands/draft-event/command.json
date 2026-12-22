@@ -1,30 +1,86 @@
 {
   "name": "Draft event",
-  "description": "Opens Google Calendar's new-event editor and fills the title, date, start and end time, optional end date, location, guests and description given, without saving anything. Title, location and description are opened through the editor's own event template address; times are committed with the editor's dropdown selection and verified against Calendar's real state by moving the start time and checking that the end shifts by the same length, then restoring it. An end at or before the start (or a start near midnight with the default hour) is treated as the next day unless end-date says otherwise; the result notes the end date. Guests are added as chips. Returns what was filled and verified and what was left for the user. The editor stays open for save-event; closing it discards the draft. Nothing is saved and no guest is emailed by this command.",
+  "description": "Opens Google Calendar's new-event editor with the title through its event template address, then fills date, end date, start and end time, location, guests and description in the page, without saving anything. Times are committed through the editor's own time dropdown and checked against Calendar's real state by moving the start time, requiring the end to shift by the same length, then restoring it. Location and description are only reported after Calendar's own handlers show they registered (Maps preview for location, description validation state) and survive the time check. An end at or before start (or a default hour past midnight) ends on the next day unless end-date says otherwise; `endDate` and `note` report it. Guests are added as chips. Returns what was filled and verified and what was left for the user. The editor stays open for save-event; closing it discards the draft. Nothing is saved and no guest is emailed by this command.",
   "kind": "page",
-  "effects": ["fill", "navigate"],
-  "page": "https://calendar.google.com/calendar/u/0/r/eventedit?text={title}&location={location}&details={description}",
+  "effects": [
+    "fill",
+    "navigate"
+  ],
+  "page": "https://calendar.google.com/calendar/u/0/r/eventedit?text={title}",
   "inputSchema": {
     "type": "object",
     "properties": {
-      "title": { "type": "string", "description": "The event title", "maxLength": 500 },
-      "date": { "type": "string", "description": "The event's start date, as YYYY-MM-DD", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-      "start": { "type": "string", "description": "Start time, as HH:MM in 24-hour time (default 09:00)", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$", "default": "09:00" },
-      "end": { "type": "string", "description": "End time, as HH:MM in 24-hour time (default one hour after start)", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
-      "end-date": { "type": "string", "description": "Optional end date as YYYY-MM-DD when the event ends on a later day; if omitted and end is at or before start, the end is on the next day", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-      "location": { "type": "string", "description": "Optional location", "maxLength": 500, "default": "" },
-      "guests": { "type": "string", "description": "Optional guest email addresses, separated by commas, semicolons or spaces", "maxLength": 2000 },
-      "description": { "type": "string", "description": "Optional description text", "maxLength": 10000, "default": "" }
+      "title": {
+        "type": "string",
+        "description": "The event title",
+        "maxLength": 500
+      },
+      "date": {
+        "type": "string",
+        "description": "The event's start date, as YYYY-MM-DD",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "start": {
+        "type": "string",
+        "description": "Start time, as HH:MM in 24-hour time (default 09:00)",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "default": "09:00"
+      },
+      "end": {
+        "type": "string",
+        "description": "End time, as HH:MM in 24-hour time (default one hour after start)",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "end-date": {
+        "type": "string",
+        "description": "Optional end date as YYYY-MM-DD when the event ends on a later day; if omitted and end is at or before start, the end is on the next day",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "location": {
+        "type": "string",
+        "description": "Optional location",
+        "maxLength": 500
+      },
+      "guests": {
+        "type": "string",
+        "description": "Optional guest email addresses, separated by commas, semicolons or spaces",
+        "maxLength": 2000
+      },
+      "description": {
+        "type": "string",
+        "description": "Optional description text",
+        "maxLength": 10000
+      }
     },
-    "required": ["title", "date"]
+    "required": [
+      "title",
+      "date"
+    ]
   },
   "outputSchema": {
     "type": "object",
     "properties": {
-      "filled": { "type": "array", "items": { "type": "string" }, "description": "The fields that were filled and verified" },
-      "leftForTheUser": { "type": "array", "items": { "type": "string" }, "description": "What the user still needs to do or check" },
-      "endDate": { "type": "string", "description": "The end date the editor was set to, YYYY-MM-DD (the next day when an end at or before start rolls past midnight)" },
-      "note": { "type": "string" }
+      "filled": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The fields that were filled and verified"
+      },
+      "leftForTheUser": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "What the user still needs to do or check"
+      },
+      "endDate": {
+        "type": "string",
+        "description": "The end date the editor was set to, YYYY-MM-DD (the next day when an end at or before start rolls past midnight)"
+      },
+      "note": {
+        "type": "string"
+      }
     }
   },
   "doneWhen": "The new-event editor is open with every given field filled and verified against Calendar's own state (times by the duration-shift check), nothing has been saved, and what was left for the user is listed.",

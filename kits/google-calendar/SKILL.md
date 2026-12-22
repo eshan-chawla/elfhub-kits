@@ -45,14 +45,15 @@ and works one event at a time at a human pace.
 - `list-calendars` (read, navigate): the calendars in the left side list (My calendars and Other calendars) and
   whether each one is currently shown (its checkbox ticked). Waits for the list rows to appear and settle; throws a
   clear error if they never appear. By hand: open the side drawer and read the calendar list.
-- `draft-event` (fill, navigate): opens the new-event editor with title, location and description through its event
-  template address, then fills date, end date, start and end time and guests (as chips), without saving. Times are
-  committed through the editor's own time dropdown and checked against Calendar's real state by moving the start
-  time, requiring the end to shift by the same length, then restoring it; fields are only reported in `filled` after
-  that check passes. An end at or before start (or a default hour past midnight) ends on the next day unless
-  `end-date` says otherwise; `endDate` and `note` report it. The editor stays open for `save-event`; closing it
-  discards the draft. Nothing is saved and no guest is emailed. By hand: click Create, fill the fields, and stop
-  before Save.
+- `draft-event` (fill, navigate): opens the new-event editor with the title through its event template address,
+  then fills date, end date, start and end time, location, description and guests (as chips) in the page, without
+  saving. Times are committed through the editor's own time dropdown and checked against Calendar's real state by
+  moving the start time, requiring the end to shift by the same length, then restoring it; location and description
+  are checked through Calendar's own handlers (Maps preview for location, description validation state) and must
+  survive the time check; fields are only reported in `filled` after those checks pass. An end at or before start
+  (or a default hour past midnight) ends on the next day unless `end-date` says otherwise; `endDate` and `note`
+  report it. The editor stays open for `save-event`; closing it discards the draft. Nothing is saved and no guest is
+  emailed. By hand: click Create, fill the fields, and stop before Save.
 - `save-event` (submit, message): clicks Save on the editor left open by `draft-event`. Saves the event on the
   calendar (submit); if the draft has guests, Google Calendar may email them an invitation or ask before sending
   (message). Returns the `title`, `start` and `end` shown in the editor so the caller can compare them. Refuses if no

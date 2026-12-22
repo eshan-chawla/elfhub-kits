@@ -1,4 +1,8 @@
 // Opens the new-event editor and fills the fields given. Nothing is saved.
+function visible(element) {
+  return Boolean(element && (element.offsetParent || element.getClientRects().length));
+}
+
 function pad2(number) {
   return String(number).padStart(2, "0");
 }
@@ -192,6 +196,33 @@ await commitDate(endDateField, endDate, "end");
 await commitTime(startTimeField, startMinutes);
 await commitTime(endTimeField, endMinutes);
 
+const wantedPlace = String(kit.inputs.location || "").trim();
+if (wantedPlace) {
+  if (!placeField) {
+    leftForTheUser.push("location");
+  } else {
+    typeInto(placeField, wantedPlace);
+    pressEnter(placeField);
+    await kit.sleep(350);
+  }
+}
+
+const wantedDescription = String(kit.inputs.description || "").replace(/\s+/g, " ").trim();
+if (wantedDescription) {
+  if (!descriptionField) {
+    leftForTheUser.push("description");
+  } else {
+    descriptionField.focus();
+    const range = document.createRange();
+    range.selectNodeContents(descriptionField);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.execCommand("insertText", false, String(kit.inputs.description));
+    await kit.sleep(350);
+  }
+}
+
 const addedGuests = [];
 const failedGuests = [];
 const invalidGuests = [];
@@ -270,16 +301,24 @@ if (isoOf(endDate) !== isoOf(date)) filled.push("end-date");
 filled.push("start");
 filled.push("end");
 
-const wantedPlace = String(kit.inputs.location || "").trim();
 if (wantedPlace) {
-  if (placeField && (placeField.value || "").trim() === wantedPlace) filled.push("location");
+  const mapsButton = Array.from(document.querySelectorAll('button[aria-label="Preview in Maps"]')).find(visible);
+  const placeOk =
+    placeField &&
+    (placeField.value || "").trim() === wantedPlace &&
+    Boolean(mapsButton) &&
+    placeField.getAttribute("aria-expanded") === "false";
+  if (placeOk) filled.push("location");
   else leftForTheUser.push("location");
 }
 
-const wantedDescription = String(kit.inputs.description || "").replace(/\s+/g, " ").trim();
 if (wantedDescription) {
   const got = descriptionField ? (descriptionField.innerText || descriptionField.textContent || "").replace(/\s+/g, " ").trim() : "";
-  if (got.includes(wantedDescription.slice(0, 80))) filled.push("description");
+  const descriptionOk =
+    descriptionField &&
+    got.includes(wantedDescription.slice(0, 80)) &&
+    descriptionField.getAttribute("aria-invalid") === "false";
+  if (descriptionOk) filled.push("description");
   else leftForTheUser.push("description");
 }
 
