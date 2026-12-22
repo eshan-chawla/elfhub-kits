@@ -295,6 +295,17 @@ async function leverQuestions() {
   return { system, company, jobTitle };
 }
 
+// Every question on an Ashby form: most are field entries, but radio and checkbox questions are
+// groups of their own. If a question title belongs to none of them, this kit doesn't know that
+// kind of question, and it says so instead of quietly skipping it.
+const ASHBY_ENTRY = ".ashby-application-form-field-entry, .ashby-application-form-input-radio-group, .ashby-application-form-input-checkbox-group";
+function ashbyEntries() {
+  return kit.findAll(ASHBY_ENTRY).filter((entry) => !(entry.parentElement && entry.parentElement.closest(ASHBY_ENTRY)));
+}
+function ashbyUnknownQuestions() {
+  return kit.findAll(".ashby-application-form-container .ashby-application-form-question-title")
+    .filter((title) => !title.closest(ASHBY_ENTRY)).map((title) => cleanQuestion(kit.text(title)));
+}
 async function ashbyQuestions() {
   // Ashby draws the form in the browser; wait for it to appear.
   let appeared = true;
@@ -315,7 +326,7 @@ async function ashbyQuestions() {
   // Two reads of the question count, a moment apart, must agree before the questions are read.
   let lastEntryCount = -1;
   for (let tries = 0; tries < 12 && kit.timeLeft() > 8000; tries += 1) {
-    const current = kit.findAll("div.ashby-application-form-field-entry").length;
+    const current = ashbyEntries().length;
     if (current > 0 && current === lastEntryCount) break;
     lastEntryCount = current;
     await kit.sleep(700);
@@ -323,7 +334,7 @@ async function ashbyQuestions() {
   company = (document.title || "").match(/@\s+(.+)$/)?.[1]?.trim() || "";
   jobTitle = kit.text(kit.find("h1"));
 
-  for (const entry of kit.findAll("div.ashby-application-form-field-entry")) {
+  for (const entry of ashbyEntries()) {
     const questionText = cleanQuestion(kit.text(entry.querySelector(".ashby-application-form-question-title")));
     const path = entry.getAttribute("data-field-path") || "";
     const input = entry.querySelector("input, textarea, select");
@@ -331,7 +342,11 @@ async function ashbyQuestions() {
 
     let kind = "text";
     let options = [];
-    if (entry.querySelector('input[type="file"], .ashby-application-form-input-file')) {
+    if (entry.matches(".ashby-application-form-input-radio-group, .ashby-application-form-input-checkbox-group")) {
+      kind = entry.matches(".ashby-application-form-input-radio-group") ? "choice" : "choose any";
+      options = Array.from(entry.querySelectorAll('input[type="radio"], input[type="checkbox"]'))
+        .map((choice) => kit.text((choice.labels && choice.labels[0]) || choice.closest("label"))).filter(Boolean);
+    } else if (entry.querySelector('input[type="file"], .ashby-application-form-input-file')) {
       kind = "file";
     } else if (entry.querySelector("select")) {
       kind = "dropdown";
@@ -356,6 +371,8 @@ async function ashbyQuestions() {
         : purposeFor(questionText, kind);
     questions.push({ question: questionText, type: kind, required, options, purpose });
   }
+  const unknown = ashbyUnknownQuestions();
+  if (unknown.length) notes.push("the form also has questions of a kind this kit can't read: " + unknown.join("; "));
   return { system, company, jobTitle };
 }
 

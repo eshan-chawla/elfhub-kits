@@ -11,7 +11,7 @@
       "phone": { "type": "string", "description": "The applicant's phone number, with country code", "default": "" },
       "location": { "type": "string", "description": "City or country for a plain-text location field (location fields that load choices as you type are left for the user)", "default": "" },
       "links": { "type": "string", "description": "Links for the form's link fields, one per line: \"Label: URL\" (e.g. \"LinkedIn: https://…\") or just a URL (linkedin.com, github.com and x.com/twitter.com are matched to their fields)", "default": "" },
-      "answers": { "type": "string", "description": "Answers to the form's other questions, one per line as \"Question: answer\"; the question text is matched against the form's labels (write enough of it to be unique). For a dropdown or yes/no, the answer is the choice's text (e.g. \"Yes\"). Never used for self-identification or legal-declaration questions.", "default": "" },
+      "answers": { "type": "string", "description": "Answers to the form's other questions, one per line as \"Question: answer\". A question is matched exactly, or partially only when just one question on the form fits it. For a dropdown, radio, checkbox or yes/no question, the answer is the choice's own text (e.g. \"Yes\"; several checkbox choices separated by ; or |): an exact match wins, and a partial match is used only when it sits on whole words and just one choice fits it; anything else is left for the user. Never used for self-identification or legal-declaration questions.", "default": "" },
       "job-link": { "type": "string", "description": "The form page's address, from read-job-posting's applyLink: when given, the command refuses if a different page is in front", "default": "" }
     },
     "required": ["full-name", "email"]
@@ -19,7 +19,7 @@
   "outputSchema": {
     "type": "object",
     "properties": {
-      "filled": { "type": "array", "items": { "type": "string" }, "description": "The questions this run filled, by their label on the form" },
+      "filled": { "type": "array", "items": { "type": "string" }, "description": "The questions this run filled, by their label on the form; a choice question is followed by the exact option chosen (and a checkbox question by every option ticked)" },
       "leftForTheUser": { "type": "array", "items": { "type": "string" }, "description": "Every question left for the user, with the reason: self-identification, legal declaration, upload, autocomplete, or not answered by the inputs" },
       "note": { "type": "string", "description": "Present when something couldn't be read or an answer line didn't match" }
     }

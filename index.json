@@ -61,8 +61,8 @@
       "description": "Lists open roles, reads job postings and application forms, fills applications without sending them, and submits as a separate confirmed step on Greenhouse, Lever and Ashby job boards.",
       "version": "1.0.0",
       "file": "packages/job-applications-1.0.0.kit",
-      "size": 107253,
-      "sha256": "9247c9b7e0d31f2690264e4aa22e82493d1bb439b6d817216415005715dde98d",
+      "size": 126256,
+      "sha256": "d80a56f9149807aa92f6f6d69eb36f43304b8268983c7351080c9896a99408a3",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

@@ -60,6 +60,18 @@ function visibleErrors() {
   return texts.slice(0, 5);
 }
 
+// Every question on an Ashby form: most are field entries, but radio and checkbox questions are
+// groups of their own. If a question title belongs to none of them, this kit doesn't know that
+// kind of question, and it says so instead of quietly skipping it.
+const ASHBY_ENTRY = ".ashby-application-form-field-entry, .ashby-application-form-input-radio-group, .ashby-application-form-input-checkbox-group";
+function ashbyEntries() {
+  return kit.findAll(ASHBY_ENTRY).filter((entry) => !(entry.parentElement && entry.parentElement.closest(ASHBY_ENTRY)));
+}
+function ashbyUnknownQuestions() {
+  return kit.findAll(".ashby-application-form-container .ashby-application-form-question-title")
+    .filter((title) => !title.closest(ASHBY_ENTRY)).map((title) => cleanQuestion(kit.text(title)));
+}
+
 let missingRequired = [];
 let nameFilled = false;
 let emailFilled = false;
@@ -207,13 +219,15 @@ if (system === "greenhouse") {
   // Two reads of the question count, a moment apart, must agree before the form is judged complete.
   let lastEntryCount = -1;
   for (let tries = 0; tries < 12 && kit.timeLeft() > 8000; tries += 1) {
-    const current = kit.findAll("div.ashby-application-form-field-entry").length;
+    const current = ashbyEntries().length;
     if (current > 0 && current === lastEntryCount) break;
     lastEntryCount = current;
     await kit.sleep(700);
   }
 
-  for (const entry of kit.findAll("div.ashby-application-form-field-entry")) {
+  const unknown = ashbyUnknownQuestions();
+  if (unknown.length) throw new Error("The form has questions this kit can't check: " + unknown.join("; ") + ". Nothing was sent: the user should review the form and press Submit themselves.");
+  for (const entry of ashbyEntries()) {
     const questionText = cleanQuestion(kit.text(entry.querySelector(".ashby-application-form-question-title")));
     const path = entry.getAttribute("data-field-path") || "";
     const required = Boolean(entry.querySelector('[required], [class*="required"]'));
@@ -227,6 +241,9 @@ if (system === "greenhouse") {
       label = questionText + " (file upload)";
     } else if (entry.querySelector('.ashby-application-form-input-yesno, [class*=ashby-application-form-input-yesno]')) {
       hasValue = Array.from(entry.querySelectorAll("button")).some((button) => button.getAttribute("aria-pressed") === "true");
+    } else if (input && (input.type === "radio" || input.type === "checkbox")) {
+      // A radio or checkbox has a value even when it isn't ticked: only a ticked one is an answer.
+      hasValue = Array.from(entry.querySelectorAll('input[type="radio"], input[type="checkbox"]')).some((choice) => choice.checked);
     } else if (input && input.tagName === "SELECT") {
       hasValue = Boolean(input.value);
     } else if (input) {

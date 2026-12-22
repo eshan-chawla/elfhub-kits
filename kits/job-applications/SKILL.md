@@ -47,12 +47,15 @@ doesn't look like one of these three systems, the kit says so rather than guessi
   page. By hand: open the form and read the questions.
 - `fill-application` (fill, navigate): fills the form in front from the inputs given and
   **stops before Submit** — `full-name`, `email`, `phone`, `links` (one per line, `Label: URL`),
-  and `answers` (one per line, `Question: answer`, the answer matching a choice's own text for
-  dropdowns and yes/no questions). Returns `filled` and `leftForTheUser`. It never fills
-  voluntary self-identification, legal declarations or consent questions, résumé or cover-letter
-  uploads, or fields that load choices as you type (city and country lookups): they all appear
-  in `leftForTheUser`, along with any question the inputs don't answer. By hand: open the form
-  and type the answers in.
+  and `answers` (one per line, `Question: answer`). Returns `filled` — each choice filled as the
+  question with the exact option chosen — and `leftForTheUser`. A choice answer must be the
+  choice's own text: an exact match wins, and a partial match is used only when it sits on whole
+  words and just one choice fits it; anything ambiguous or unmatched is left for the user with the
+  fitting choices listed. A question label is matched the same way: exactly, or partially only
+  when just one question on the form fits it. It never fills voluntary self-identification, legal
+  declarations or consent questions, résumé or cover-letter uploads, or fields that load choices
+  as you type (city and country lookups): they all appear in `leftForTheUser`, along with any
+  question the inputs don't answer. By hand: open the form and type the answers in.
 - `submit-application` (submit): presses the form's Submit button **once**, only on a form
   `fill-application` left open, and only when every required question is answered. Refuses —
   without pressing anything — when no form is open, when required questions are still empty
@@ -78,6 +81,8 @@ doesn't look like one of these three systems, the kit says so rather than guessi
   declarations or consent** (acknowledgements, privacy or data-processing consents, "double-check
   your information") are never filled, even when an answer is given for them. They are listed in
   `leftForTheUser` for the user.
+- **Tick boxes on Greenhouse** and any kind of Ashby question the kit doesn't recognize are left for the
+  user; `submit-application` refuses an Ashby form that has a question it can't check.
 - **CAPTCHAs**: some boards show reCAPTCHA, Turnstile or hCaptcha challenges when an application
   is sent. The kit never touches one; `submit-application` refuses while a challenge is showing,
   and the user solves it themselves.
