@@ -1,0 +1,53 @@
+{
+  "name": "Get directions",
+  "description": "Gets Google Maps directions from one place to another in the chosen mode (driving, transit, walking or cycling). Returns the mode actually selected, the starting point and destination names the page settled on, every route offered with its duration, distance and summary, and the steps of the first route. Use to plan a trip or compare travel modes; check the returned from and to names to see whether Google Maps guessed the right places.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.google.com/maps/dir/?api=1&origin={from}&destination={to}&hl=en",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "from": { "type": "string", "description": "Starting point, such as an address or well-known place name", "maxLength": 300 },
+      "to": { "type": "string", "description": "Destination, such as an address or well-known place name", "maxLength": 300 },
+      "mode": { "type": "string", "description": "Travel mode: driving (default), transit, walking or cycling", "enum": ["driving", "transit", "walking", "cycling"], "default": "driving" }
+    },
+    "required": ["from", "to"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "mode": { "type": "string", "enum": ["driving", "transit", "walking", "cycling"], "description": "The travel mode verified as selected on the page" },
+      "from": { "type": "string", "description": "Starting point name the page settled on" },
+      "to": { "type": "string", "description": "Destination name the page settled on" },
+      "count": { "type": "integer" },
+      "routes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "description": "Route type shown by the page, e.g. Driving, Transit, Walking or Cycling" },
+            "duration": { "type": "string", "description": "As shown, e.g. 14 min" },
+            "distance": { "type": ["string", "null"], "description": "As shown, or null when the route card doesn't show one (some transit routes)" },
+            "summary": { "type": "string", "description": "Main route summary, e.g. via Mission St, or the visible transit details" },
+            "description": { "type": ["string", "null"], "description": "Extra note shown on the route card, e.g. traffic or fastest-route note" }
+          }
+        }
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "instruction": { "type": "string" },
+            "detail": { "type": ["string", "null"], "description": "Secondary instruction, such as Pass by … or Stop ID" },
+            "distance": { "type": ["string", "null"], "description": "Step distance as shown, or null when not shown" }
+          }
+        },
+        "description": "Steps of the first route, from its Details view (for transit, the walking and transit legs)"
+      },
+      "note": { "type": "string", "description": "Present when the first route had no Details view or steps weren't shown" }
+    }
+  },
+  "doneWhen": "The requested mode is selected, the page settled on both places, every offered route is listed, and the first route's steps are returned (or note says they weren't shown).",
+  "timeoutSeconds": 120
+}

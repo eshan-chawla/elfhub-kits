@@ -139,6 +139,38 @@
       ]
     },
     {
+      "slug": "google-maps",
+      "name": "Google Maps",
+      "description": "Searches Google Maps for places, reads a place's details and reviews, and gets directions between two places; all read-only, no sign-in needed.",
+      "version": "1.0.0",
+      "file": "packages/google-maps-1.0.0.kit",
+      "size": 49367,
+      "sha256": "7d50564a9130d5b3bb7a97b584e7c76b0e0bafd01554ad44fd9c810b323c2199",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "www.google.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "get-directions",
+        "read-place",
+        "search-places"
+      ],
+      "categories": [
+        "maps",
+        "places",
+        "travel"
+      ]
+    },
+    {
       "slug": "job-applications",
       "name": "Job Applications",
       "description": "Lists open roles, reads job postings and application forms, fills applications without sending them, and submits as a separate confirmed step on Greenhouse, Lever and Ashby job boards.",

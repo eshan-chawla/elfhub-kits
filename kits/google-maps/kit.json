@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "Google Maps",
+  "version": "1.0.0",
+  "description": "Searches Google Maps for places, reads a place's details and reviews, and gets directions between two places; all read-only, no sign-in needed.",
+  "targets": { "sites": ["www.google.com"] },
+  "effects": ["read", "navigate"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["maps", "places", "travel"],
+  "requires": { "kinds": ["page"] }
+}
