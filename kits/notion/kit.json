@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "Notion",
+  "version": "1.0.0",
+  "description": "Reads a Notion workspace: search pages and databases, list sidebar pages by section, read a page's full content as Markdown, and read a database view's columns and rows. Read-only.",
+  "targets": { "sites": ["app.notion.com"] },
+  "effects": ["read", "navigate"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["productivity", "notes", "knowledge"],
+  "requires": { "kinds": ["page"] }
+}

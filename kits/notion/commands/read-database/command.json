@@ -1,0 +1,38 @@
+{
+  "name": "Read database",
+  "description": "Reads the visible view of a Notion database by page link or 32-character id: the view's name, its columns, and every row with its values and link. Table views give property columns and row values; board views give the board's group columns and card rows (the note explains what the view shows). Rows are collected while scrolling; limit cuts the list with a note. Read-only: never switches views or changes filters or sorts.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.notion.com/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "page": { "type": "string", "description": "The Notion database page link or its 32-character id" },
+      "limit": { "type": "integer", "description": "The most rows to return (default 100)", "minimum": 1, "default": 100 }
+    },
+    "required": ["page"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "The number of rows Notion shows, when shown" },
+      "viewName": { "type": "string", "description": "The visible view's name (the selected tab)" },
+      "viewType": { "type": "string", "enum": ["table", "board", "list", "gallery", "calendar", "timeline", "other"] },
+      "columns": { "type": "array", "items": { "type": "string" }, "description": "Property names in a table view; group column names in a board view; empty for other views" },
+      "rows": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "values": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Column name to displayed value; a board row includes its Title and Column" },
+            "link": { "type": "string", "description": "Absolute link to the row's page" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the view is empty, is not a table or board view, was cut by limit, or the list may be incomplete" }
+    }
+  },
+  "doneWhen": "The visible view's name, columns and every row up to limit are returned with values and link, or the note says the view is empty, unsupported, cut by limit or incomplete.",
+  "timeoutSeconds": 240
+}

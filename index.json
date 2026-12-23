@@ -83,6 +83,39 @@
         "social",
         "jobs"
       ]
+    },
+    {
+      "slug": "notion",
+      "name": "Notion",
+      "description": "Reads a Notion workspace: search pages and databases, list sidebar pages by section, read a page's full content as Markdown, and read a database view's columns and rows. Read-only.",
+      "version": "1.0.0",
+      "file": "packages/notion-1.0.0.kit",
+      "size": 76433,
+      "sha256": "f5c9e3a4b3a1f831bf344f195dddd56eadd3d5886b448fa8a10853000c117c9f",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "app.notion.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "list-my-pages",
+        "read-database",
+        "read-page",
+        "search-pages"
+      ],
+      "categories": [
+        "productivity",
+        "notes",
+        "knowledge"
+      ]
     }
   ]
 }
