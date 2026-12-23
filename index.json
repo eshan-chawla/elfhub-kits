@@ -83,6 +83,43 @@
         "social",
         "jobs"
       ]
+    },
+    {
+      "slug": "youtube",
+      "name": "YouTube",
+      "description": "Reads YouTube without changing anything: search videos, read a video's details, transcript and top comments, list a channel's latest videos, a public playlist's videos, and the signed-in user's subscriptions and playlists.",
+      "version": "1.0.0",
+      "file": "packages/youtube-1.0.0.kit",
+      "size": 69044,
+      "sha256": "b00298dc470992886cfca8a884e7072a521c20561f1a3733438f531645a3884b",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "www.youtube.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "list-channel-videos",
+        "list-comments",
+        "list-my-playlists",
+        "list-my-subscriptions",
+        "read-playlist",
+        "read-transcript",
+        "read-video",
+        "search-videos"
+      ],
+      "categories": [
+        "video",
+        "media",
+        "social"
+      ]
     }
   ]
 }

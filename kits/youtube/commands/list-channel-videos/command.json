@@ -1,0 +1,39 @@
+{
+  "name": "List channel videos",
+  "description": "Lists a channel's latest videos from its Videos tab (Latest order) by @handle: title, channel, views, published time, length, video id and link, up to limit. YouTube doesn't show a total for a channel's videos; the note says whether the list stopped at limit or may be incomplete.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/{handle}/videos",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "handle": { "type": "string", "description": "The channel's @handle, starting with @ (for example @YouTube)", "pattern": "^@[A-Za-z0-9._-]{1,100}$" },
+      "limit": { "type": "integer", "description": "The most latest videos to return (default 20)", "minimum": 1, "maximum": 100, "default": 20 }
+    },
+    "required": ["handle"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "videos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "videoId": { "type": "string", "description": "The video's id, for read-video, read-transcript and list-comments" },
+            "title": { "type": "string" },
+            "channel": { "type": "string", "description": "The channel name as the card shows it (may name collaborators)" },
+            "views": { "type": "string", "description": "View count as the card shows it, e.g. 1M" },
+            "published": { "type": "string", "description": "When it was published, as the card shows it, e.g. 5d ago" },
+            "length": { "type": "string", "description": "The video's length, e.g. 18:36" },
+            "link": { "type": "string", "description": "The video's watch address" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Says the channel has no videos, or that YouTube shows no total and whether the list was cut or may be incomplete" }
+    }
+  },
+  "doneWhen": "Up to limit of the channel's latest videos are returned with their fields, or the result says the channel has no videos or wasn't found.",
+  "timeoutSeconds": 180
+}

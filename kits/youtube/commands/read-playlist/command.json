@@ -1,0 +1,45 @@
+{
+  "name": "Read playlist",
+  "description": "Opens a public YouTube playlist and lists its videos in playlist order, with the playlist's own total: position, video id, title, channel, views, published time, length, link and type (video or short). Shorts are labeled and noted; returns up to limit videos and says when the playlist has more.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/playlist?list={playlist-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "playlist-id": { "type": "string", "description": "The playlist's id: the list= part of its link, from list-my-playlists or a playlist URL", "pattern": "^[A-Za-z0-9_-]{2,200}$" },
+      "limit": { "type": "integer", "description": "The most playlist videos to return (default 50)", "minimum": 1, "maximum": 300, "default": 50 }
+    },
+    "required": ["playlist-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "playlistId": { "type": "string" },
+      "title": { "type": "string", "description": "The playlist's title" },
+      "owner": { "type": "string", "description": "The playlist's owner/channel name when shown" },
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many videos the playlist header says it holds" },
+      "videos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "position": { "type": "integer", "description": "1-based position in the playlist" },
+            "videoId": { "type": "string", "description": "The video's id, for read-video, read-transcript and list-comments" },
+            "type": { "type": "string", "description": "video or short" },
+            "title": { "type": "string" },
+            "channel": { "type": "string", "description": "The video's channel when shown" },
+            "views": { "type": "string", "description": "View count as the playlist card shows it" },
+            "published": { "type": "string", "description": "When it was published, as the card shows it" },
+            "length": { "type": "string", "description": "The video's length when shown (Shorts may not show one)" },
+            "link": { "type": "string", "description": "The video's watch address" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Says when the playlist is empty, has more than limit, includes Shorts, or may be incomplete" }
+    }
+  },
+  "doneWhen": "The playlist's videos in order (up to limit) are returned with the playlist's own total, or the result says the playlist is empty or unavailable.",
+  "timeoutSeconds": 300
+}

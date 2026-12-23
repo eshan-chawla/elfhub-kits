@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "YouTube",
+  "version": "1.0.0",
+  "description": "Reads YouTube without changing anything: search videos, read a video's details, transcript and top comments, list a channel's latest videos, a public playlist's videos, and the signed-in user's subscriptions and playlists.",
+  "targets": { "sites": ["www.youtube.com"] },
+  "effects": ["read", "navigate"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["video", "media", "social"],
+  "requires": { "kinds": ["page"] }
+}
