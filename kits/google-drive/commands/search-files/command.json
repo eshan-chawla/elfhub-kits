@@ -1,0 +1,71 @@
+{
+  "name": "Search files",
+  "description": "Searches Google Drive with its own search and lists the files found, in Drive's order: name, type, id and link, plus owner, dates and location when Drive is in its list layout. Drive's operators work: type:pdf, owner:me, title:budget, after:2026-01-31. Opens no file.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://drive.google.com/drive/search?q={query}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "What to search for, as typed into Drive's search box; operators such as type:, owner:, title:, before: and after: work",
+        "minLength": 1,
+        "maxLength": 500
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most files to return (default 100)",
+        "minimum": 1,
+        "maximum": 500,
+        "default": 100
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The file's id, for list-folder (a folder), read-document (a Google Doc) or read-spreadsheet (a Google Sheet)"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "description": "The type as Drive shows it, e.g. Google Docs, PDF, Folder, Shared folder"
+            },
+            "link": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "description": "Only in Drive's list layout: its other columns by their headings, e.g. Owner, Date modified, File size, Location"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string",
+        "description": "Whether the list was cut or may be incomplete, Drive's own words when it is empty, and which layout was read"
+      }
+    }
+  },
+  "doneWhen": "For the query, up to limit files are returned with name, type, id and link, or Drive's own message says there are none; the note says when more exist.",
+  "timeoutSeconds": 120
+}

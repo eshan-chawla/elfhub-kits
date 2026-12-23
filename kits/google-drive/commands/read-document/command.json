@@ -1,0 +1,67 @@
+{
+  "name": "Read a document",
+  "description": "Reads one Google Doc by its id and returns its title and text as simple Markdown: headings, lists, tables, links and marks where images are. Long documents come in parts: pass nextStart as start to read on. Comments, suggestions, headers and footers aren't included.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://docs.google.com/document/d/{document-id}/mobilebasic",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "document-id": {
+        "type": "string",
+        "description": "The document's id, from list-files, list-folder or search-files, or the long part of its link",
+        "pattern": "^[A-Za-z0-9_-]{10,100}$"
+      },
+      "start": {
+        "type": "integer",
+        "description": "Where to start reading: nextStart from the part before (default 0)",
+        "minimum": 0,
+        "default": 0
+      }
+    },
+    "required": [
+      "document-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "link": {
+        "type": "string"
+      },
+      "content": {
+        "type": "string",
+        "description": "The text as simple Markdown, from start"
+      },
+      "contentLength": {
+        "type": "integer",
+        "description": "The length of the whole text"
+      },
+      "start": {
+        "type": "integer"
+      },
+      "nextStart": {
+        "type": "integer",
+        "description": "Pass this as start to read the next part; absent at the end"
+      },
+      "truncated": {
+        "type": "boolean"
+      },
+      "images": {
+        "type": "integer",
+        "description": "How many images the document has"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "The document's title and text are returned from start to the end, or to nextStart when there is more.",
+  "timeoutSeconds": 60
+}

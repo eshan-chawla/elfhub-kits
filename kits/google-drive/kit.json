@@ -1,0 +1,31 @@
+{
+  "kitSpec": "0.1",
+  "name": "Google Drive",
+  "version": "1.0.0",
+  "description": "Finds and reads files in Google Drive without changing anything: list Drive's views and folders, search, and read Google Docs and Google Sheets.",
+  "targets": {
+    "sites": [
+      "drive.google.com",
+      "docs.google.com"
+    ]
+  },
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "publisher": {
+    "name": "elfhub",
+    "url": "https://github.com/eshan-chawla/elfhub-kits"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": [
+    "files",
+    "productivity"
+  ],
+  "requires": {
+    "kinds": [
+      "page"
+    ]
+  }
+}

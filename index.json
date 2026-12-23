@@ -139,6 +139,40 @@
       ]
     },
     {
+      "slug": "google-drive",
+      "name": "Google Drive",
+      "description": "Finds and reads files in Google Drive without changing anything: list Drive's views and folders, search, and read Google Docs and Google Sheets.",
+      "version": "1.0.0",
+      "file": "packages/google-drive-1.0.0.kit",
+      "size": 54017,
+      "sha256": "63e4303f416feeeaf19594d196a55621fdb7b0755b0c2d2f6eccd25644649c46",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "drive.google.com",
+        "docs.google.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "list-files",
+        "list-folder",
+        "read-document",
+        "read-spreadsheet",
+        "search-files"
+      ],
+      "categories": [
+        "files",
+        "productivity"
+      ]
+    },
+    {
       "slug": "google-maps",
       "name": "Google Maps",
       "description": "Searches Google Maps for places, reads a place's details and reviews, and gets directions between two places; all read-only, no sign-in needed.",

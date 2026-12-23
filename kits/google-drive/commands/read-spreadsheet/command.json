@@ -1,0 +1,99 @@
+{
+  "name": "Read a spreadsheet",
+  "description": "Reads one sheet of a Google Sheets file by the file's id: the names of all its sheets, and the chosen sheet's filled rows with their row numbers and the values as shown. Long sheets come in parts: pass nextRow as start-row to read on. Formulas, comments, charts and images aren't included.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://docs.google.com/spreadsheets/d/{spreadsheet-id}/htmlview",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "spreadsheet-id": {
+        "type": "string",
+        "description": "The spreadsheet's id, from list-files, list-folder or search-files, or the long part of its link",
+        "pattern": "^[A-Za-z0-9_-]{10,100}$"
+      },
+      "sheet": {
+        "type": "string",
+        "description": "The name of the sheet (tab) to read; the first one when left out",
+        "maxLength": 200
+      },
+      "start-row": {
+        "type": "integer",
+        "description": "The row number to start from: nextRow from the part before (default 1)",
+        "minimum": 1,
+        "default": 1
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most filled rows to return (default 200)",
+        "minimum": 1,
+        "maximum": 1000,
+        "default": 200
+      }
+    },
+    "required": [
+      "spreadsheet-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "sheet": {
+        "type": "string",
+        "description": "The sheet that was read"
+      },
+      "sheets": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The names of all the sheets"
+      },
+      "columns": {
+        "type": "integer",
+        "description": "How many columns are filled"
+      },
+      "lastRow": {
+        "type": "integer",
+        "description": "The number of the last filled row"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "row": {
+              "type": "integer",
+              "description": "The row's number in the sheet; empty rows are left out"
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The values as shown, from column A on"
+            }
+          }
+        }
+      },
+      "nextRow": {
+        "type": "integer",
+        "description": "Pass this as start-row to read the next part; absent at the end"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "The chosen sheet's filled rows are returned from start-row to the last one, or to nextRow when there are more.",
+  "timeoutSeconds": 60
+}

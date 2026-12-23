@@ -1,0 +1,70 @@
+{
+  "name": "List a folder",
+  "description": "Lists the files and folders inside one Google Drive folder, by the folder's id: name, type, id and link, plus owner, dates and size when Drive is in its list layout. Opens no file.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://drive.google.com/drive/folders/{folder-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "folder-id": {
+        "type": "string",
+        "description": "The folder's id, from list-files or search-files, or the last part of its link",
+        "pattern": "^[A-Za-z0-9_-]{10,100}$"
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The most files to return (default 100)",
+        "minimum": 1,
+        "maximum": 500,
+        "default": 100
+      }
+    },
+    "required": [
+      "folder-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "files": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The file's id, for list-folder (a folder), read-document (a Google Doc) or read-spreadsheet (a Google Sheet)"
+            },
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "description": "The type as Drive shows it, e.g. Google Docs, PDF, Folder, Shared folder"
+            },
+            "link": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object",
+              "description": "Only in Drive's list layout: its other columns by their headings, e.g. Owner, Date modified, File size, Location"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string",
+        "description": "Whether the list was cut or may be incomplete, Drive's own words when it is empty, and which layout was read"
+      }
+    }
+  },
+  "doneWhen": "In that folder, up to limit files are returned with name, type, id and link, or Drive's own message says there are none; the note says when more exist.",
+  "timeoutSeconds": 120
+}
