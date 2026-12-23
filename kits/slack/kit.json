@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "Slack",
+  "version": "1.0.0",
+  "description": "Reads your Slack workspace: the channels and direct messages in the sidebar, what's unread without opening it, the messages in a channel or thread, and Slack's own search.",
+  "targets": { "sites": ["app.slack.com"] },
+  "effects": ["read", "navigate", "fill"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["chat", "productivity"],
+  "requires": { "kinds": ["page"] }
+}

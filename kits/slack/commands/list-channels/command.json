@@ -1,0 +1,39 @@
+{
+  "name": "List channels and DMs",
+  "description": "Lists the channels and direct messages in Slack's sidebar, grouped by their section (Channels, Direct messages, Apps, Starred…): name, kind (channel, private channel, direct message, group, app), whether it shows unread activity, its mention count, and a link. Read-only: it only scrolls the sidebar, so nothing is opened or marked as read. Collapsed sections are reported rather than opened.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.slack.com/client",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": { "type": "integer", "description": "The most conversations to return (default 500; the note says when the list was cut)", "minimum": 1, "maximum": 500, "default": 500 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "sections": { "type": "array", "items": { "type": "string" }, "description": "The section headings seen in the sidebar, in order" },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "description": "As the sidebar shows it" },
+            "kind": { "type": "string", "description": "channel, private channel, direct message, group or app" },
+            "section": { "type": "string", "description": "The sidebar section it sits in" },
+            "unread": { "type": "boolean", "description": "True when the sidebar shows it as unread" },
+            "mentions": { "type": "integer", "description": "The mention badge count, 0 when there is none" },
+            "channelId": { "type": "string", "description": "The conversation id read-channel and read-thread take" },
+            "link": { "type": "string", "description": "The conversation's address in this workspace" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list may be incomplete" }
+    }
+  },
+  "doneWhen": "Every conversation in the sidebar, up to limit, is returned with its name, kind, section, unread flag and mention count, or the note says the list may be incomplete.",
+  "timeoutSeconds": 120
+}

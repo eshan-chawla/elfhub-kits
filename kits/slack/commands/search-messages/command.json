@@ -1,0 +1,40 @@
+{
+  "name": "Search messages",
+  "description": "Searches the workspace with Slack's own search and lists what it finds, in Slack's order: author, channel, time, text, a link and Slack's own total. Types the query into Slack's search box (the only field this kit ever types in, checked focused first) and presses Enter; Slack's search operators work (from:, in:, before:, after:, has:link…). Never opens a result, so nothing is marked as read. When Slack finds nothing, the result says so with Slack's own no-results message as proof.",
+  "kind": "page",
+  "effects": ["read", "navigate", "fill"],
+  "page": "https://app.slack.com/client",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "What to search for, as you'd type it into Slack's search box", "maxLength": 500 },
+      "limit": { "type": "integer", "description": "The most results to return (default 25)", "minimum": 1, "maximum": 200, "default": 25 }
+    },
+    "required": ["query"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string" },
+      "totalMatches": { "type": "integer", "description": "Slack's own result total (0 when Slack shows its no-results message)" },
+      "count": { "type": "integer", "description": "How many results were returned" },
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "author": { "type": "string" },
+            "channel": { "type": "string", "description": "The channel the message was posted in, as the result shows it" },
+            "time": { "type": "string", "description": "The full time, in UTC ISO form" },
+            "timeShown": { "type": "string", "description": "The time as Slack shows it" },
+            "text": { "type": "string", "description": "The message text as the result shows it" },
+            "link": { "type": "string", "description": "The message's permalink" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when nothing matched, when fewer than Slack's total were returned, or when the total wasn't shown" }
+    }
+  },
+  "doneWhen": "Slack's own search has run for the query: its total and its results (up to limit) are returned, or the note says Slack found nothing or that fewer than its total were returned.",
+  "timeoutSeconds": 120
+}
