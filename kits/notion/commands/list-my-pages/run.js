@@ -37,32 +37,29 @@ function findSectionHeader(name) {
   return preferred || exact.find((element) => /header|outliner/i.test(element.getAttribute("class") || "")) || null;
 }
 
-const loadDeadline = Date.now() + 12000;
+// The sidebar fills in stages: section names, then pages, section by section. It counts as loaded only when both are
+// there and nothing has changed for a while. No pages at all is believed only after a much longer wait.
 let headers = [];
 let treeitems = [];
-let sawSidebarContent = 0;
-let lastTreeitemCount = -1;
-let stableSince = 0;
-while (Date.now() < loadDeadline) {
+let lastState = "";
+let stableSince = Date.now();
+let loaded = false;
+const loadDeadline = Date.now() + 25000;
+while (Date.now() < loadDeadline && kit.timeLeft() > 3000) {
   headers = SECTION_NAMES.map((name) => ({ name, header: findSectionHeader(name) })).filter((entry) => entry.header);
   treeitems = Array.from(nav.querySelectorAll('[role="treeitem"]'));
-  if (treeitems.length > 0 || headers.length > 0) {
-    if (!sawSidebarContent) sawSidebarContent = Date.now();
+  const state = headers.map((entry) => entry.name).join(",") + "|" + treeitems.length;
+  if (state !== lastState) {
+    lastState = state;
+    stableSince = Date.now();
   }
-  if (treeitems.length > 0) {
-    if (treeitems.length !== lastTreeitemCount) {
-      lastTreeitemCount = treeitems.length;
-      stableSince = Date.now();
-    } else if (Date.now() - stableSince >= 400) {
-      break;
-    }
-  } else if (sawSidebarContent && Date.now() - sawSidebarContent >= 1800) {
+  if (headers.length && Date.now() - stableSince >= (treeitems.length ? 1500 : 10000)) {
+    loaded = true;
     break;
   }
   await kit.sleep(150);
 }
-headers = SECTION_NAMES.map((name) => ({ name, header: findSectionHeader(name) })).filter((entry) => entry.header);
-treeitems = Array.from(nav.querySelectorAll('[role="treeitem"]'));
+if (!loaded) throw new Error("Notion's sidebar didn't finish loading: reload the page and run again.");
 
 if (!headers.length && !treeitems.length) {
   throw new Error("Couldn't read Notion's sidebar: no sections or pages were found.");
@@ -132,6 +129,9 @@ if (collapsedItems > 0) {
   notes.push("Nested pages are not expanded (" + collapsedItems + " collapsed sidebar item(s)); their child pages are not included");
 }
 
+if (totalPages < treeitems.length) {
+  notes.push((treeitems.length - totalPages) + " sidebar item(s) sit outside these sections and are not included");
+}
 const result = { count: 0, pageTotal: totalPages, sections };
 let remaining = limit;
 for (const section of sections) {

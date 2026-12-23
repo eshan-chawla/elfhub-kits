@@ -101,7 +101,11 @@ function findLastEdited() {
 function absoluteLink(href) {
   if (!href) return "";
   try {
-    return new URL(href, location.origin).href;
+    const url = new URL(href, location.origin);
+    // Notion writes the same page link in more than one way: keep one short form, so the content reads the same each time.
+    const id = url.hostname === location.hostname && !url.hash ? url.pathname.match(/(?:^|[-/])([0-9a-f]{32})$/i) : null;
+    if (id) return url.origin + "/p/" + id[1] + (url.searchParams.has("v") ? "?v=" + url.searchParams.get("v") : "");
+    return url.href;
   } catch (error) {
     return "";
   }
@@ -282,8 +286,48 @@ function refreshBlock(element, block) {
   block.links = fresh.links;
 }
 
+// A page's properties and its comments sit above the content, in areas of their own.
+function inPageHeader(element) {
+  if (element.closest(".notion-page-view-discussion")) return true;
+  return Boolean(element.closest('[role="table"]') && !element.closest(".notion-page-content"));
+}
+
+function readProperties() {
+  const properties = [];
+  for (const row of Array.from(main.querySelectorAll('[role="table"] [role="row"]'))) {
+    if (row.closest(".notion-page-content") || row.closest(".notion-collection-view-body")) continue;
+    // The row's own children are the name, then the value; the name has a "cell" inside it too.
+    const parts = Array.from(row.children).filter((child) => kit.text(child) || child.querySelector("input, img, svg"));
+    const label = parts[0];
+    const cell = parts.length > 1 ? parts[parts.length - 1] : null;
+    const name = label ? kit.text(label) : "";
+    if (!cell || !name) continue;
+    const checkbox = cell.querySelector('input[type="checkbox"]');
+    const shown = collapseSpace(cell.innerText || "");
+    properties.push({ name, value: checkbox ? (checkbox.checked ? "checked" : "unchecked") : /^Empty$/.test(shown) ? "" : shown });
+  }
+  return properties;
+}
+
+function readComments() {
+  const comments = [];
+  for (const element of Array.from(main.querySelectorAll(".notion-page-view-discussion [data-block-id]"))) {
+    if (element.querySelector("[data-block-id]")) continue;
+    const text = Array.from(element.querySelectorAll("[data-content-editable-leaf]"))
+      .map((leaf) => collapseSpace(leaf.innerText || "")).filter(Boolean).join("\n");
+    if (!text) continue;
+    const whole = collapseSpace(element.innerText || "");
+    const at = whole.indexOf(collapseSpace(text));
+    comments.push({ by: at > 0 ? whole.slice(0, at).trim() : "", text });
+  }
+  return comments;
+}
+
 function collectCurrentBlocks(root) {
-  const all = Array.from(root.querySelectorAll("[data-block-id]")).filter((element) => !element.closest(".notion-collection-view-body"));
+  const all = Array.from(root.querySelectorAll("[data-block-id]")).filter((element) => !element.closest(".notion-collection-view-body")
+    && !inPageHeader(element)
+    // The page's own id is repeated on its title, its comment box and an empty page's placeholder: not content.
+    && (element === titleBlock || element.getAttribute("data-block-id") !== target.uuid));
   const outer = [];
   for (const element of all) {
     const id = element.getAttribute("data-block-id");
@@ -475,6 +519,16 @@ function snapshotSignature() {
 }
 
 await kit.sleep(250);
+// Read before scrolling: Notion drops what's far from the screen. Two reads a moment apart have to agree.
+let properties = readProperties();
+let comments = readComments();
+for (let tries = 0; tries < 8; tries += 1) {
+  await kit.sleep(500);
+  const before = JSON.stringify([properties, comments]);
+  properties = readProperties();
+  comments = readComments();
+  if (JSON.stringify([properties, comments]) === before) break;
+}
 let complete = false;
 let quietRounds = 0;
 let steps = 0;
@@ -717,6 +771,9 @@ const lastEdited = findLastEdited();
 const contentBlockCount = Array.from(blocks.values()).filter((block) => !block.isTitle).length;
 
 const notes = [];
+const hiddenProperties = Array.from(main.querySelectorAll('[role="button"], button')).find((element) =>
+  !element.closest(".notion-page-content") && /^\d+ more propert/i.test(kit.text(element)));
+if (hiddenProperties) notes.push(kit.text(hiddenProperties) + " not shown on the page");
 if (!complete) notes.push("content may be incomplete: stopped before the end of the page");
 const closedToggles = Array.from(blocks.values()).filter((block) => block.isToggle && block.expanded === false);
 if (closedToggles.length) {
@@ -744,6 +801,8 @@ function makeResult(sliceLength) {
   const result = {
     title,
     lastEdited,
+    properties: start > 0 ? [] : properties,
+    comments: start > 0 ? [] : comments,
     content: slice,
     contentLength: content.length,
     blockCount: contentBlockCount,

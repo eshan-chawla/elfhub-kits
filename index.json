@@ -90,8 +90,8 @@
       "description": "Reads a Notion workspace: search pages and databases, list sidebar pages by section, read a page's full content as Markdown, and read a database view's columns and rows. Read-only.",
       "version": "1.0.0",
       "file": "packages/notion-1.0.0.kit",
-      "size": 76433,
-      "sha256": "f5c9e3a4b3a1f831bf344f195dddd56eadd3d5886b448fa8a10853000c117c9f",
+      "size": 80739,
+      "sha256": "e718c5b696154b0198567101024848e5a72ff8b9652fb3c225b5b8da2fd8535a",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

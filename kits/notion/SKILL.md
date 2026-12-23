@@ -29,6 +29,8 @@ subpages and databases), and read the visible view of a database. This kit is **
   and databases. Long pages are read block by block while scrolling. Content over the result limit is cut with
   `contentLength`, `truncated` and `nextStart`; pass `start` to read on. By hand: open the page and read it; click a
   closed toggle's arrow to see what is inside.
+  A database entry's `properties` and the `comments` at the top of a page come in their own fields, on the first part only;
+  comments inside the text aren't included.
 - `read-database` (read, navigate): reads the **visible** view of a database by `page` (a link or 32-character id) and
   optional `limit` (default 100): the view's name, its columns and every row with its values and link. Table views give
   property columns and row values; board views give the board's group columns and card rows (the note explains what the
@@ -49,7 +51,8 @@ subpages and databases), and read the visible view of a database. This kit is **
   toggle cannot be opened, its content is left out and the `note` says so.
 - Sidebar sections are not expanded by `list-my-pages`: nested pages stay collapsed unless they are already expanded in
   Notion, and the `note` says when collapsed pages were left out.
-- `read-database` reads only the visible view. A table view shows property columns and values; a board view shows its
+- `read-database` reads only the visible view. Board views are tested; table views have not been run on a live
+  workspace table yet, so compare the first result with the page. A table view shows property columns and values; a board view shows its
   group columns and card titles (other properties are not on screen in that view); other view types return the visible
   item titles and links with a note. An empty view is reported only when the view itself shows its empty message.
 - Results are limited to 64,000 characters of JSON. `read-page` cuts long content with `nextStart` and takes `start` to

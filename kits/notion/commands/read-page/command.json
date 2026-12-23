@@ -17,6 +17,8 @@
     "properties": {
       "title": { "type": "string" },
       "lastEdited": { "type": "string", "description": "The date Notion shows after 'Edited', or empty when not shown" },
+      "properties": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "value": { "type": "string" } } }, "description": "The page's properties, for a page that is a database entry; an empty value means it isn't filled in" },
+      "comments": { "type": "array", "items": { "type": "object", "properties": { "by": { "type": "string", "description": "The author and time as the page shows them" }, "text": { "type": "string" } } }, "description": "The comments shown at the top of the page; comments inside the text are not included" },
       "content": { "type": "string", "description": "The page content as simple Markdown, from start up to the cut point" },
       "contentLength": { "type": "integer", "description": "The full length of the Markdown content before cutting" },
       "blockCount": { "type": "integer", "description": "The number of content blocks read (not counting the title)" },
