@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "Google Calendar",
+  "version": "1.0.0",
+  "description": "Reads your Google Calendar: events for a day or range, search, one event's details and guests, free time between dates and working hours, and your calendars; drafts events and saves, responds to invitations or deletes one as separate, confirmed steps.",
+  "targets": { "sites": ["calendar.google.com"] },
+  "effects": ["read", "navigate", "fill", "submit", "message", "delete"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["calendar", "productivity"],
+  "requires": { "kinds": ["page"] }
+}

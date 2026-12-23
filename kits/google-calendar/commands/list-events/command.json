@@ -1,0 +1,90 @@
+{
+  "name": "List events",
+  "description": "Lists events in Google Calendar for one day or a date range (inclusive), in the calendar's timezone: title, start, end, all-day flag, calendar name, location when shown, event id and a link that opens the event. With no dates it lists today and the next 7 days; with only start-date it lists that one day; with only end-date it lists from today through end-date. Reads Google Calendar's Schedule (agenda) view, which loads about 40 events at a time, moving on until the whole range is covered; if it has to stop early, completeThrough and the note say where the list is complete through.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://calendar.google.com/calendar/u/0/r/agenda",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "start-date": {
+        "type": "string",
+        "description": "First date to include, as YYYY-MM-DD. Leave out for today (or when using end-date alone).",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "end-date": {
+        "type": "string",
+        "description": "Last date to include (inclusive), as YYYY-MM-DD. Leave out to end 7 days after start-date, or to list just start-date when it's given alone.",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string",
+        "description": "First date of the range, YYYY-MM-DD"
+      },
+      "to": {
+        "type": "string",
+        "description": "Last date of the range, inclusive, YYYY-MM-DD"
+      },
+      "completeThrough": {
+        "type": "string",
+        "description": "The last date the list is complete through, YYYY-MM-DD; equals to when the whole range was read"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "eventId": {
+              "type": "string",
+              "description": "Google Calendar's event id, for read-event, respond-to-invitation and delete-event"
+            },
+            "title": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string",
+              "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone for timed events, or YYYY-MM-DD for all-day events"
+            },
+            "end": {
+              "type": "string",
+              "description": "Same format as start; for all-day events the exclusive end date (the day after a one-day event)"
+            },
+            "allDay": {
+              "type": "boolean"
+            },
+            "calendar": {
+              "type": "string",
+              "description": "The calendar the event belongs to"
+            },
+            "location": {
+              "type": "string",
+              "description": "Location when the view shows one, else empty"
+            },
+            "link": {
+              "type": "string",
+              "description": "Address that opens the event's details dialog"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when the list may be incomplete (with the date it is complete through), or some events couldn't be read"
+      }
+    }
+  },
+  "doneWhen": "Every event in the date range is returned with its id, title, start, end, all-day flag and calendar, or the note says what was left out.",
+  "timeoutSeconds": 120
+}

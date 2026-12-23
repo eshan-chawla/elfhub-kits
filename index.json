@@ -56,6 +56,47 @@
       ]
     },
     {
+      "slug": "google-calendar",
+      "name": "Google Calendar",
+      "description": "Reads your Google Calendar: events for a day or range, search, one event's details and guests, free time between dates and working hours, and your calendars; drafts events and saves, responds to invitations or deletes one as separate, confirmed steps.",
+      "version": "1.0.0",
+      "file": "packages/google-calendar-1.0.0.kit",
+      "size": 171913,
+      "sha256": "030b50e23725dacb56ce07442d8cdd048a76dc3a3a6436647a1d1bfc78cdc5f0",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "calendar.google.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate",
+        "fill",
+        "submit",
+        "message",
+        "delete"
+      ],
+      "commands": [
+        "delete-event",
+        "draft-event",
+        "find-free-time",
+        "list-calendars",
+        "list-events",
+        "read-event",
+        "respond-to-invitation",
+        "save-event",
+        "search-events"
+      ],
+      "categories": [
+        "calendar",
+        "productivity"
+      ]
+    },
+    {
       "slug": "linkedin",
       "name": "LinkedIn",
       "description": "Reads LinkedIn for you, starting with the connection invitations waiting for you.",

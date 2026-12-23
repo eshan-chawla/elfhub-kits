@@ -1,0 +1,27 @@
+{
+  "name": "List calendars",
+  "description": "Lists the calendars in Google Calendar's left side list (My calendars and Other calendars) and whether each one is currently shown (its checkbox is ticked). Use it to see which calendars feed list-events and find-free-time; it never changes which calendars are shown.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://calendar.google.com/calendar/u/0/r/week",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "calendars": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "shown": { "type": "boolean", "description": "True when the calendar's checkbox is ticked (its events are shown)" },
+            "section": { "type": "string", "description": "\"My calendars\" or \"Other calendars\"" }
+          }
+        }
+      },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "Every calendar in the side list is returned with its shown flag, or the note says the list couldn't be read.",
+  "timeoutSeconds": 60
+}

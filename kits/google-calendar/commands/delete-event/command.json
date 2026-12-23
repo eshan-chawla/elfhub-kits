@@ -1,0 +1,41 @@
+{
+  "name": "Delete event",
+  "description": "Deletes one Google Calendar event by its event id, by clicking Delete on the event's details dialog. This removes the event from the calendar (delete) and, when the event has guests, Google Calendar may email them a cancellation (message), so the host asks the user before every run. Refuses if the event's dialog has no Delete button (for example a holiday or a calendar the user can't change). For a recurring event it chooses \"This event\" when Google Calendar asks.",
+  "kind": "page",
+  "effects": [
+    "delete",
+    "message"
+  ],
+  "page": "https://calendar.google.com/calendar/event?eid={event-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "event-id": {
+        "type": "string",
+        "description": "The event's id, from list-events",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "maxLength": 1024
+      }
+    },
+    "required": [
+      "event-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "boolean"
+      },
+      "eventId": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when deletion couldn't be confirmed or guests may be emailed"
+      }
+    }
+  },
+  "doneWhen": "The Delete button was clicked on the event's dialog and the dialog closed, or the result says deletion couldn't be confirmed.",
+  "timeoutSeconds": 60
+}

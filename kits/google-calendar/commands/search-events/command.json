@@ -1,0 +1,75 @@
+{
+  "name": "Search events",
+  "description": "Searches the user's Google Calendar with Calendar's own search and lists the events it finds: title, start, end, all-day flag, calendar name and location when shown. Covers past and future events across the shown calendars. Google Calendar shows at most 200 results per search; the note says when there are more, so narrow the query. Search results don't expose event ids that open in other views; use list-events for a date to get an event id for read-event or delete-event.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://calendar.google.com/calendar/u/0/r/search?q={query}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "What to search for, as you'd type it into Google Calendar's search box",
+        "maxLength": 500
+      },
+      "max": {
+        "type": "integer",
+        "description": "The most events to return (default 100)",
+        "minimum": 1,
+        "default": 100
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "pageTotal": {
+        "type": "integer",
+        "description": "How many events Google Calendar says the search found, when it shows a total"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string",
+              "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone for timed events, or YYYY-MM-DD for all-day events"
+            },
+            "end": {
+              "type": "string",
+              "description": "Same format as start; for all-day events the exclusive end date"
+            },
+            "allDay": {
+              "type": "boolean"
+            },
+            "calendar": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when nothing matched, results were cut, the search may have more, or to explain that search results have no event id for other commands"
+      }
+    }
+  },
+  "doneWhen": "Every matching event shown by Google Calendar, up to max, is returned with its id, title, start, end, all-day flag and calendar, or the note says nothing matched or the list may be incomplete.",
+  "timeoutSeconds": 120
+}

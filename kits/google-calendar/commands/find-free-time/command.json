@@ -1,0 +1,117 @@
+{
+  "name": "Find free time",
+  "description": "Finds free slots of at least a given length between two dates (inclusive) inside working hours, worked out from the events shown in the user's Google Calendar. By default all-day events do not block time (set all-day-is-busy=true to block them); the result lists their dates. Timed events that can't be read make their day uncertain and it is left out of the slots, with a note. Today's slots start from the current time in the calendar's timezone when the page shows it. Defaults: today and the next 7 days, weekdays only, 09:00\u201317:00, slots of at least 30 minutes. Reads the Schedule (agenda) view until the whole range is covered.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://calendar.google.com/calendar/u/0/r/agenda",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "start-date": {
+        "type": "string",
+        "description": "First date to check, as YYYY-MM-DD. Leave out for today (or when using end-date alone).",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "end-date": {
+        "type": "string",
+        "description": "Last date to check (inclusive), as YYYY-MM-DD. Leave out to end 7 days after start-date, or to check just start-date when it's given alone.",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "min-minutes": {
+        "type": "integer",
+        "description": "The shortest free slot to return, in minutes (default 30)",
+        "minimum": 1,
+        "default": 30
+      },
+      "work-start": {
+        "type": "string",
+        "description": "Start of the working day, as HH:MM in 24-hour time (default 09:00)",
+        "pattern": "^\\d{2}:\\d{2}$",
+        "default": "09:00"
+      },
+      "work-end": {
+        "type": "string",
+        "description": "End of the working day, as HH:MM in 24-hour time (default 17:00)",
+        "pattern": "^\\d{2}:\\d{2}$",
+        "default": "17:00"
+      },
+      "weekdays-only": {
+        "type": "boolean",
+        "description": "Skip Saturdays and Sundays (default true)",
+        "default": true
+      },
+      "all-day-is-busy": {
+        "type": "boolean",
+        "description": "Treat all-day events as busy for the whole day (default false)",
+        "default": false
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string",
+        "description": "First date checked, YYYY-MM-DD"
+      },
+      "to": {
+        "type": "string",
+        "description": "Last date checked, inclusive, YYYY-MM-DD"
+      },
+      "completeThrough": {
+        "type": "string",
+        "description": "The last date events were loaded through, YYYY-MM-DD; slots are only checked through this date"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "slots": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "date": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "start": {
+              "type": "string",
+              "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone"
+            },
+            "end": {
+              "type": "string",
+              "description": "YYYY-MM-DDTHH:mm in the calendar's local timezone"
+            },
+            "minutes": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "allDayDates": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Dates (YYYY-MM-DD) that have an all-day event in the range; they block time only when all-day-is-busy is true"
+      },
+      "uncertainDates": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Dates (YYYY-MM-DD) left out because an event's time couldn't be read"
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when the range wasn't fully loaded, a day was uncertain, all-day events were seen, the current time wasn't available, or there are no slots"
+      }
+    }
+  },
+  "doneWhen": "Every free slot of at least min-minutes inside working hours between the dates is returned, or the note says there are none or events couldn't be read.",
+  "timeoutSeconds": 120
+}

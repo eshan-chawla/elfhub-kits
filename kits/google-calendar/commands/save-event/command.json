@@ -1,0 +1,50 @@
+{
+  "name": "Save event",
+  "description": "Saves the event draft left open in Google Calendar's event editor by draft-event, by clicking Save. This saves the event on the user's calendar (submit) and, when the draft has guests, Google Calendar may email those guests an invitation or a confirmation prompt (message), so the host asks the user before every run. Also returns the title, start and end shown in the editor so the caller can compare them. Refuses if no event editor is open, if Save is disabled, or if the optional title input doesn't match the open draft's title.",
+  "kind": "page",
+  "effects": [
+    "submit",
+    "message"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Optional: the title the open draft must have; saving is refused if the draft's title is different",
+        "maxLength": 500
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "saved": {
+        "type": "boolean"
+      },
+      "hadGuests": {
+        "type": "boolean",
+        "description": "True when the draft had guests, who may be emailed an invitation"
+      },
+      "title": {
+        "type": "string",
+        "description": "The title shown in the editor when Save was clicked"
+      },
+      "start": {
+        "type": "string",
+        "description": "The start date and time shown in the editor when Save was clicked"
+      },
+      "end": {
+        "type": "string",
+        "description": "The end date and time shown in the editor when Save was clicked"
+      },
+      "note": {
+        "type": "string",
+        "description": "Present when saving couldn't be confirmed or guests may be emailed"
+      }
+    }
+  },
+  "doneWhen": "Save was clicked on the open editor and the editor closed, or the result says saving couldn't be confirmed.",
+  "timeoutSeconds": 60
+}
