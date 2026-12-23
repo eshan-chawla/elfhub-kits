@@ -6,9 +6,9 @@ const ITEM = "ytd-playlist-video-renderer, yt-item-section-renderer yt-lockup-vi
 function parseTotal() {
   const header = kit.find("ytd-browse #header") || kit.find("yt-page-header-view-model");
   const headerText = kit.text(header);
-  const match = headerText.match(/\b(\d[\d,]*)\s+videos?\b/i);
+  const match = headerText.match(/\b(\d[\d,]*)\s+(?:videos?|lessons?|episodes?)\b/i);
   if (match) return parseInt(match[1].replace(/,/g, ""), 10);
-  const span = kit.findAll("span").find((element) => /^\d[\d,]*\s+videos?$/i.test(kit.text(element)));
+  const span = kit.findAll("span").find((element) => /^\d[\d,]*\s+(?:videos?|lessons?|episodes?)$/i.test(kit.text(element)));
   if (span) {
     const number = kit.text(span).match(/\d[\d,]*/);
     if (number) return parseInt(number[0].replace(/,/g, ""), 10);
@@ -49,10 +49,12 @@ if (!first) {
 }
 
 // YouTube keeps a "more to load" element at the end of a list until everything is loaded. Loading stops at the
-// limit or when that element is gone; if it's still there, the list isn't complete.
+// limit or when that element is gone; if it's still there, the list isn't complete. The suggestions under a playlist
+// have one too, outside the list's own section: that one doesn't count.
 function moreToLoad() {
   return kit.findAll("yt-continuation-item-view-model, ytd-continuation-item-renderer")
-    .some((element) => element.getClientRects().length > 0);
+    .some((element) => element.getClientRects().length > 0
+      && element.closest("yt-item-section-renderer, ytd-playlist-video-list-renderer, ytd-rich-grid-renderer"));
 }
 let quietSince = Date.now();
 let loadedCount = kit.findAll(ITEM).length;
@@ -68,7 +70,6 @@ while (loadedCount < wanted && moreToLoad() && kit.timeLeft() > 4000 && Date.now
     quietSince = Date.now();
   }
 }
-// Suggestions under a finished playlist have a "more to load" element too: the playlist's own total settles it.
 const list = { items: kit.findAll(ITEM), more: moreToLoad() };
 if (initialTotal !== undefined && list.items.length >= initialTotal) list.more = false;
 const pageTotal = parseTotal();
