@@ -1,0 +1,54 @@
+{
+  "name": "List notifications",
+  "description": "Lists your latest LinkedIn notifications, in LinkedIn's own order (not strictly by time): the text, how long ago, and the link each one opens. Opening LinkedIn's notifications page clears the unread count on its bell. Opens no notification.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://www.linkedin.com/notifications/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": {
+        "type": "integer",
+        "description": "The most notifications to return (default 20)",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 20
+      }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "notifications": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "when": {
+              "type": "string",
+              "description": "How long ago, as shown: 5h, 2d, 1w"
+            },
+            "link": {
+              "type": "string",
+              "description": "What it opens; empty when it opens nothing"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "Up to limit notifications are returned with their text and age, and the note says when there may be more.",
+  "timeoutSeconds": 60
+}

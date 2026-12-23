@@ -1,0 +1,60 @@
+{
+  "name": "Read a job",
+  "description": "Reads one LinkedIn job post by its id: title, company, the facts under the title (place, age, applicants, pay, work type), the full description, and whether it takes LinkedIn's Easy Apply or an application on the company's site. Applies to nothing and saves nothing.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://www.linkedin.com/jobs/view/{job-id}/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "job-id": {
+        "type": "string",
+        "description": "The job's id, from search-jobs, or the number in the job's link",
+        "pattern": "^[0-9]{6,20}$"
+      }
+    },
+    "required": [
+      "job-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "company": {
+        "type": "string"
+      },
+      "facts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "The lines under the title, as shown: place, when posted, applicants, pay, workplace and job type"
+      },
+      "apply": {
+        "type": "string",
+        "description": "What the apply button says, e.g. Easy Apply or Apply; empty when there is none"
+      },
+      "description": {
+        "type": "string",
+        "description": "The full text of the post"
+      },
+      "link": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "The job's title, company, facts and full description are returned, or an error says the job didn't open.",
+  "timeoutSeconds": 60
+}

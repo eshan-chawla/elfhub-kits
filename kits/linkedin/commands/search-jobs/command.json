@@ -1,0 +1,95 @@
+{
+  "name": "Search jobs",
+  "description": "Searches LinkedIn's jobs and lists one page of results (about 25): title, company, place, pay when shown, when it was posted, and the job's id and link. Put the place in the query, such as: software engineer intern in San Jose, California. For the next page pass nextStart as start. Applies to nothing and saves nothing.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://www.linkedin.com/jobs/search-results/?keywords={query}&start={start}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "What to look for, in plain words, with the place in it: data analyst in Austin, Texas",
+        "minLength": 2,
+        "maxLength": 300
+      },
+      "start": {
+        "type": "integer",
+        "description": "Where to start: nextStart from the page before (default 0)",
+        "minimum": 0,
+        "maximum": 975,
+        "default": 0
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "shownTotal": {
+        "type": "string",
+        "description": "How many results LinkedIn says there are, in its words, e.g. 99+ results"
+      },
+      "place": {
+        "type": "string",
+        "description": "The place LinkedIn understood from the query, e.g. San Jose, CA (25 mi); empty when it shows none"
+      },
+      "jobs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The job's id, for read-job"
+            },
+            "title": {
+              "type": "string"
+            },
+            "company": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "pay": {
+              "type": "string",
+              "description": "As shown; empty when the card shows none"
+            },
+            "posted": {
+              "type": "string",
+              "description": "As shown, e.g. 2 weeks ago"
+            },
+            "details": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The card's other lines, such as Easy Apply, Promoted or Viewed"
+            },
+            "link": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "nextStart": {
+        "type": "integer",
+        "description": "Pass this as start for the next page; absent on the last one"
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "One page of results is returned with each job's title, company, place, id and link, or LinkedIn's own message says there are none.",
+  "timeoutSeconds": 60
+}
