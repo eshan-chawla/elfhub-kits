@@ -1,0 +1,28 @@
+{
+  "name": "Read job posting",
+  "description": "Reads the job posting in front of it: title, company, team, location, salary when the page shows it, the description (trimmed when long), and the apply link the application-form commands need. Works on a Greenhouse posting page (boards.greenhouse.io or job-boards.greenhouse.io/<company>/jobs/<id>), a Lever posting page (jobs.lever.co/<company>/<posting id>) and an Ashby posting page (jobs.ashbyhq.com/<company>/<posting id>). Open the posting first — list-open-roles returns its link. Give job-link to check the right posting is in front.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "job-link": { "type": "string", "description": "The posting's address, from list-open-roles: when given, the command refuses if a different page is in front", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string" },
+      "company": { "type": "string" },
+      "team": { "type": "string", "description": "The department the board groups the role under, when the posting shows it" },
+      "location": { "type": "string" },
+      "salary": { "type": "string", "description": "What the page says about pay, when it shows it; empty when it doesn't" },
+      "description": { "type": "string", "description": "The posting's own text (what the role is, requirements, benefits), trimmed to its first 6,000 characters" },
+      "applyLink": { "type": "string", "description": "Where the application form is: read-application-form and fill-application run on this page" },
+      "note": { "type": "string", "description": "Present when the description was trimmed or something couldn't be read" }
+    }
+  },
+  "doneWhen": "The posting's title, company, location, description and apply link are returned, with salary when the page shows it and a note when the description was trimmed.",
+  "timeoutSeconds": 90
+}

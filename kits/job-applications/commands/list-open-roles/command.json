@@ -1,0 +1,39 @@
+{
+  "name": "List open roles",
+  "description": "Lists every open role on the job board in front of it: a Greenhouse board (https://boards.greenhouse.io/<company> or https://job-boards.greenhouse.io/<company>), a Lever board (https://jobs.lever.co/<company>) or an Ashby board (https://jobs.ashbyhq.com/<company>). Open the board's page first. Greenhouse boards show 50 roles a page; the command steps through every page, and Ashby boards are waited out until the count they state has loaded. Returns each role's title, team, location and link; query and location filter the list (title/team and location/work-type matches, not case-sensitive).",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "Only roles whose title or team contains this text, not case-sensitive (e.g. \"engineer\")", "default": "" },
+      "location": { "type": "string", "description": "Only roles whose location or work type contains this text, not case-sensitive (e.g. \"remote\" or \"London\")", "default": "" },
+      "board": { "type": "string", "description": "The board's address, like https://jobs.lever.co/<company>: when given, the command refuses if the page in front is a different board", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer", "description": "How many roles are returned" },
+      "boardTotal": { "type": "integer", "description": "How many open roles the board itself says it has (its own count), when it states one" },
+      "company": { "type": "string", "description": "The company's name as the board shows it" },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "team": { "type": "string", "description": "The department or team the board groups the role under" },
+            "location": { "type": "string" },
+            "workType": { "type": "string", "description": "Employment and workplace type when the board shows it (e.g. \"Full time • Remote\")" },
+            "link": { "type": "string", "description": "The role's posting page, absolute; read-job-posting opens it" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when the list is capped, filtered to nothing, or may be incomplete" }
+    }
+  },
+  "doneWhen": "Every role on the board, or every role matching the filters, is returned with title, team, location and an absolute link; boardTotal matches the count the board itself states, and note says when the list is capped, empty after filtering, or may be incomplete.",
+  "timeoutSeconds": 180
+}

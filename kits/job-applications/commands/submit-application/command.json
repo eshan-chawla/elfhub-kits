@@ -1,0 +1,23 @@
+{
+  "name": "Submit application",
+  "description": "Presses the form's Submit button — once — on an application form that fill-application left open, and only when every required question is answered: it refuses when no form is open, when required questions are still empty (including a required résumé that hasn't been attached), or when the site is showing a CAPTCHA (which the user solves themselves; the kit never touches one). Hosts confirm every run of this command with the user. Runs on a Greenhouse posting page, a Lever apply page or an Ashby application page.",
+  "kind": "page",
+  "effects": ["submit"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "job-link": { "type": "string", "description": "The form page's address, from read-job-posting's applyLink: when given, the command refuses if a different page is in front", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "submitted": { "type": "boolean", "description": "True when the form was sent and the site confirmed or moved on; false when the button was pressed but the site hasn't confirmed" },
+      "confirmation": { "type": "string", "description": "What the page showed after Submit, when it could be read" },
+      "note": { "type": "string", "description": "Why it refused, or what to look at on the page" }
+    }
+  },
+  "doneWhen": "The form's Submit button is pressed once, only after every required question is answered and no CAPTCHA is showing; it refuses with a clear reason otherwise, and reports whether the site confirmed the application.",
+  "timeoutSeconds": 90
+}

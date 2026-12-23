@@ -1,0 +1,38 @@
+{
+  "name": "Read application form",
+  "description": "Reads the application form in front of it: every question with its text, its type, whether it's required, the choices it offers, and what it's for (contact details, links, résumé upload, screening, voluntary self-identification, legal declaration). Runs on a Greenhouse posting page (the form is on the posting itself), a Lever apply page (jobs.lever.co/<company>/<posting id>/apply) or an Ashby application page (jobs.ashbyhq.com/<company>/<posting id>/application) — read-job-posting returns that address as applyLink. Dropdown choices that only appear when opened are opened and read one at a time.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "job-link": { "type": "string", "description": "The apply page's address, from read-job-posting's applyLink: when given, the command refuses if a different page is in front", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "system": { "type": "string", "description": "Which job board system the form is on: greenhouse, lever or ashby" },
+      "company": { "type": "string" },
+      "jobTitle": { "type": "string" },
+      "count": { "type": "integer", "description": "How many questions the form has" },
+      "questions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": { "type": "string" },
+            "type": { "type": "string", "description": "text, long text, dropdown, choice (pick one), choose any (tick boxes), checkbox, yes-no, file, or autocomplete (loads options as you type)" },
+            "required": { "type": "boolean" },
+            "options": { "type": "array", "items": { "type": "string" }, "description": "The choices offered, when the form shows them" },
+            "purpose": { "type": "string", "description": "What the question is for: contact, links, resume, cover-letter, screening, self-identification (never answered by the kit), legal-declaration (never answered by the kit) or other" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when some choices couldn't be read or the form looks unusual" }
+    }
+  },
+  "doneWhen": "Every question on the form is listed with its type, required flag, purpose, and its choices when it offers them, with a note when choices couldn't be read.",
+  "timeoutSeconds": 150
+}
