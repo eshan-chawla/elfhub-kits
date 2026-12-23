@@ -1,0 +1,104 @@
+{
+  "name": "Read a post and its comments",
+  "description": "Reads one Reddit post by its id: title, author, score, text or link, and its comments in Reddit's order with author, score, time and how deep each reply is. Returns up to limit comments and says how many there are in all. Writes nothing and votes on nothing.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://www.reddit.com/comments/{post-id}/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "post-id": {
+        "type": "string",
+        "description": "The post's id, from list-posts or search-posts, or the part after /comments/ in its link",
+        "pattern": "^[a-z0-9]{4,12}$"
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 300,
+        "default": 50,
+        "description": "The most comments to return (default 50)"
+      }
+    },
+    "required": [
+      "post-id"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "subreddit": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      },
+      "score": {
+        "type": "integer"
+      },
+      "time": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string",
+        "description": "The post's own text; empty for links and pictures"
+      },
+      "target": {
+        "type": "string",
+        "description": "What a link post points to"
+      },
+      "link": {
+        "type": "string"
+      },
+      "totalComments": {
+        "type": "integer",
+        "description": "How many comments Reddit says there are, removed ones included"
+      },
+      "count": {
+        "type": "integer",
+        "description": "How many comments are returned"
+      },
+      "comments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "score": {
+              "type": "integer"
+            },
+            "time": {
+              "type": "string"
+            },
+            "depth": {
+              "type": "integer",
+              "description": "0 for a comment on the post, 1 for a reply to it, and so on; a reply follows the comment it answers"
+            },
+            "text": {
+              "type": "string"
+            },
+            "link": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "The post and up to limit comments are returned, and the note says when not every comment is included.",
+  "timeoutSeconds": 90
+}

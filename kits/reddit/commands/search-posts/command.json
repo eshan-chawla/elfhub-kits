@@ -1,0 +1,99 @@
+{
+  "name": "Search posts",
+  "description": "Searches all of Reddit with its own search and lists the posts it finds: title, subreddit, votes, comment count, time, id and link. Add subreddit:name to the query to search one subreddit. Opens no post.",
+  "kind": "page",
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "page": "https://www.reddit.com/search/?q={query}&type=posts&sort={sort}&t={period}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "description": "What to search for; Reddit's operators work, such as subreddit:python, author:name and title:word",
+        "minLength": 1,
+        "maxLength": 400
+      },
+      "sort": {
+        "type": "string",
+        "enum": [
+          "relevance",
+          "hot",
+          "top",
+          "new",
+          "comments"
+        ],
+        "default": "relevance",
+        "description": "The order (default relevance)"
+      },
+      "period": {
+        "type": "string",
+        "enum": [
+          "hour",
+          "day",
+          "week",
+          "month",
+          "year",
+          "all"
+        ],
+        "default": "all",
+        "description": "How far back to look (default all)"
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 25,
+        "description": "The most posts to return (default 25)"
+      }
+    },
+    "required": [
+      "query"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "posts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "The post's id, for read-post"
+            },
+            "title": {
+              "type": "string"
+            },
+            "subreddit": {
+              "type": "string"
+            },
+            "votes": {
+              "type": "integer"
+            },
+            "comments": {
+              "type": "integer"
+            },
+            "time": {
+              "type": "string"
+            },
+            "link": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "note": {
+        "type": "string"
+      }
+    }
+  },
+  "doneWhen": "Up to limit posts are returned in Reddit's order, or the note gives Reddit's own no-results message.",
+  "timeoutSeconds": 90
+}

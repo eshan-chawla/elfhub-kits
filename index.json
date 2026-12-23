@@ -307,6 +307,37 @@
       ]
     },
     {
+      "slug": "reddit",
+      "name": "Reddit",
+      "description": "Reads Reddit without voting or writing: list a subreddit's posts, search posts, and read a post with its comments.",
+      "version": "1.0.0",
+      "file": "packages/reddit-1.0.0.kit",
+      "size": 27461,
+      "sha256": "4fe3616d14fefdeace82538a3f3ee37768a1d7f1271e20061291c6815381b4a8",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "www.reddit.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "list-posts",
+        "read-post",
+        "search-posts"
+      ],
+      "categories": [
+        "social",
+        "news"
+      ]
+    },
+    {
       "slug": "slack",
       "name": "Slack",
       "description": "Reads your Slack workspace: the channels and direct messages in the sidebar, what's unread without opening it, the messages in a channel or thread, and Slack's own search.",

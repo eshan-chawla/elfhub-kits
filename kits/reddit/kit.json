@@ -1,0 +1,30 @@
+{
+  "kitSpec": "0.1",
+  "name": "Reddit",
+  "version": "1.0.0",
+  "description": "Reads Reddit without voting or writing: list a subreddit's posts, search posts, and read a post with its comments.",
+  "targets": {
+    "sites": [
+      "www.reddit.com"
+    ]
+  },
+  "effects": [
+    "read",
+    "navigate"
+  ],
+  "publisher": {
+    "name": "elfhub",
+    "url": "https://github.com/eshan-chawla/elfhub-kits"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": [
+    "social",
+    "news"
+  ],
+  "requires": {
+    "kinds": [
+      "page"
+    ]
+  }
+}
