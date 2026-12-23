@@ -1,0 +1,13 @@
+{
+  "kitSpec": "0.1",
+  "name": "GitHub",
+  "version": "1.0.0",
+  "description": "Reads repositories, issues, pull requests, your work and notifications on GitHub, and drafts issues or posts comments as separate, confirmed steps.",
+  "targets": { "sites": ["github.com"] },
+  "effects": ["read", "navigate", "fill", "submit", "publish"],
+  "publisher": { "name": "elfhub", "url": "https://github.com/eshan-chawla/elfhub-kits" },
+  "license": "MIT",
+  "repository": "https://github.com/eshan-chawla/elfhub-kits",
+  "categories": ["developer-tools", "productivity"],
+  "requires": { "kinds": ["page"] }
+}

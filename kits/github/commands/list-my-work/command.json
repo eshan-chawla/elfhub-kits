@@ -1,0 +1,48 @@
+{
+  "name": "List my work",
+  "description": "Lists open issues and pull requests on GitHub that are assigned to you, opened by you, or waiting for your review (choose with role). Returns each item's type, repository, number, title, state, author, labels, comment count and link, plus draft and review state for pull requests. Reads up to the first 5 pages and reports the page's own total with a note when more were left out.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/issues/search",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "role": {
+        "type": "string",
+        "enum": ["assigned", "created", "review-requested"],
+        "description": "Which of your open work to list: assigned (assigned to you), created (opened by you), or review-requested (waiting for your review)"
+      }
+    },
+    "required": ["role"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many results GitHub says match, when shown" },
+      "role": { "type": "string" },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "description": "issue or pull_request" },
+            "repository": { "type": "string", "description": "owner/name" },
+            "number": { "type": "integer" },
+            "title": { "type": "string" },
+            "state": { "type": "string", "description": "open, closed or merged" },
+            "draft": { "type": "boolean", "description": "True for a draft pull request; false for issues" },
+            "reviewState": { "type": "string", "description": "Review state for pull requests; empty for issues or when none is shown" },
+            "author": { "type": "string" },
+            "labels": { "type": "array", "items": { "type": "string" } },
+            "comments": { "type": "integer" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when more matching work exists than was returned" }
+    }
+  },
+  "doneWhen": "The matching issues and pull requests from up to the first 5 pages are returned, or note says how many of the page's total were left out.",
+  "timeoutSeconds": 120
+}

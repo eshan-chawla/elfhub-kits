@@ -1,0 +1,27 @@
+{
+  "name": "Comment on issue",
+  "description": "Posts one comment with the given text on a GitHub issue or pull request (GitHub's /issues/{number} address opens both; pull requests redirect to /pull/{number}). The host asks the user before every run. It fills the comment box, verifies the text, clicks Comment once and checks that the new comment appeared.",
+  "kind": "page",
+  "effects": ["submit", "publish"],
+  "page": "https://github.com/{owner}/{repo}/issues/{number}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "number": { "type": "integer", "description": "The issue or pull request number", "minimum": 1 },
+      "body": { "type": "string", "description": "The comment text in Markdown to post" }
+    },
+    "required": ["owner", "repo", "number", "body"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "posted": { "type": "boolean" },
+      "link": { "type": "string", "description": "The issue or pull request address when posted" },
+      "note": { "type": "string", "description": "Present when the comment couldn't be confirmed" }
+    }
+  },
+  "doneWhen": "One comment was submitted and a new comment appears on the page, or the result says it wasn't confirmed.",
+  "timeoutSeconds": 90
+}

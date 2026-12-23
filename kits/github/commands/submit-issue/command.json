@@ -1,0 +1,17 @@
+{
+  "name": "Submit issue",
+  "description": "Creates the issue draft that draft-issue left open in the new issue form. The host asks the user before every run. It refuses when no new issue form is open or when the title is empty, and clicks Create only once.",
+  "kind": "page",
+  "effects": ["submit", "publish"],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "created": { "type": "boolean" },
+      "issue": { "type": "string", "description": "The new issue's address when confirmed" },
+      "title": { "type": "string" },
+      "note": { "type": "string", "description": "Present when creation couldn't be confirmed" }
+    }
+  },
+  "doneWhen": "Create was clicked once on an open draft with a title, and the result confirms the new issue or says confirmation wasn't shown.",
+  "timeoutSeconds": 60
+}

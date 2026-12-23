@@ -1,0 +1,28 @@
+{
+  "name": "Draft issue",
+  "description": "Opens a new issue form on a GitHub repository and fills its title and body, stopping before Create. If the repository shows a template chooser, it opens a blank issue when offered, otherwise the first template. Nothing is created; use submit-issue to create the draft it leaves open.",
+  "kind": "page",
+  "effects": ["fill", "navigate"],
+  "page": "https://github.com/{owner}/{repo}/issues/new",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "title": { "type": "string", "description": "The issue title to fill in" },
+      "body": { "type": "string", "description": "Optional issue body in Markdown; if left out, the body is left for the user" }
+    },
+    "required": ["owner", "repo", "title"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "filled": { "type": "array", "items": { "type": "string" } },
+      "leftForTheUser": { "type": "array", "items": { "type": "string" } },
+      "template": { "type": "string", "description": "The template chooser option opened, when the repository showed a chooser" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The issue title (and body, when given) are filled in the open new issue form and Create has not been pressed.",
+  "timeoutSeconds": 90
+}
