@@ -14,22 +14,28 @@ function rowPosition(row) {
   return found ? Number(found[1]) : null;
 }
 
+// Slack removes sidebar rows once they are off screen, so each one is read while it is there.
 function sweepSidebar(into) {
   for (const row of kit.findAll(ROW)) {
     const key = row.getAttribute("data-item-key") || "";
-    if (!key) continue;
     const position = rowPosition(row);
-    if (position === null) continue;
-    if (!into.has(key) || position < into.get(key).position) into.set(key, { key, position, row });
+    if (!key || position === null || into.has(key)) continue;
+    const nameElement = row.querySelector(".p-channel_sidebar__name");
+    into.set(key, {
+      key,
+      position,
+      heading: (row.getAttribute("aria-label") || kit.text(row.querySelector('[class*="section_heading"], h1, h2') || row) || "").trim(),
+      collapsed: row.getAttribute("aria-expanded") === "false",
+      name: kit.text(nameElement || row),
+      icon: String((row.querySelector("[data-sidebar-channel-icon]") || row).getAttribute("data-sidebar-channel-icon") || "").toLowerCase(),
+      hasAvatar: Boolean(row.querySelector("img")),
+      ...unreadOf(row),
+    });
   }
 }
 
-function kindOf(row, section) {
-  const key = row.getAttribute("data-item-key") || "";
-  const icon = row.querySelector("[data-sidebar-channel-icon]");
-  const iconKind = icon ? String(icon.getAttribute("data-sidebar-channel-icon") || "").toLowerCase() : "";
-  const hasAvatar = Boolean(row.querySelector("img"));
-  if (/^app/.test(section || "") || iconKind === "app") return "app";
+function kindOf({ key, icon: iconKind, hasAvatar }, section) {
+  if (/^apps$/i.test(section || "") || iconKind === "app") return "app";
   if (/private|lock/.test(iconKind)) return "private channel";
   if (/mpim|group/.test(iconKind)) return "group";
   if (/^im$|dm|direct/.test(iconKind)) return "direct message";
@@ -103,25 +109,19 @@ const collapsed = [];
 for (const entry of rows) {
   const key = entry.key;
   if (/^sectionHeading/i.test(key)) {
-    const label = entry.row.getAttribute("aria-label") || kit.text(entry.row.querySelector('[class*="section_heading"], h1, h2')) || "";
-    currentSection = label.trim();
-    const expanded = entry.row.getAttribute("aria-expanded") !== "false";
+    currentSection = entry.heading;
     sections.push(currentSection);
-    if (!expanded) collapsed.push(currentSection);
+    if (entry.collapsed) collapsed.push(currentSection);
     continue;
   }
   if (!CONVERSATION_KEY.test(key)) continue; // Threads, Huddles, "Add channels" buttons, banners…
   if (items.length >= LIMIT) continue;
-  const row = entry.row;
-  const nameElement = row.querySelector(".p-channel_sidebar__name");
-  const name = nameElement ? kit.text(nameElement) : kit.text(row);
-  const { unread, mentions } = unreadOf(row);
   items.push({
-    name,
-    kind: kindOf(row, currentSection),
+    name: entry.name,
+    kind: kindOf(entry, currentSection),
     section: currentSection,
-    unread,
-    mentions,
+    unread: entry.unread,
+    mentions: entry.mentions,
     channelId: key,
     link: new URL("/client/" + teamId + "/" + key, location.origin).href,
   });
@@ -135,6 +135,6 @@ const result = { count: items.length, sections, items };
 const notes = [];
 if (limitHit) notes.push("list may be incomplete: stopped at the limit of " + LIMIT + " conversations");
 else if (!reachedEnd) notes.push("list may be incomplete: stopped scrolling before the end of the sidebar");
-if (collapsed.length) notes.push("collapsed sections were skipped: " + collapsed.join(", "));
+if (collapsed.length) notes.push("these sections are collapsed, so Slack hides some of their conversations: " + collapsed.join(", "));
 if (notes.length) result.note = notes.join("; ");
 return result;

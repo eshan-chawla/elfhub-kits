@@ -38,8 +38,8 @@ checks the box is focused before pressing a single key.
   reply count. **Opening the channel and the thread marks them as read — this command does
   exactly that, by design.** It opens the thread with Slack's own "Reply in thread" action but
   never types in the reply box. By hand: open the message's thread panel and read it.
-- `search-messages` (read, navigate, fill): what Slack's own search finds for a query, newest
-  first: author, channel, time, text, a link, and Slack's own total. It types the query into
+- `search-messages` (read, navigate, fill): what Slack's own search finds for a query, in Slack's
+  order: author, channel, time, text, a link, and Slack's own total. It types the query into
   Slack's search box — the only field this kit ever types in — checks it's focused first, and
   presses Enter; it never opens a result, so nothing is marked as read. Slack's operators work
   (`from:`, `in:`, `before:`, `after:`, `has:link`…). By hand: click Search in the top bar, type
@@ -66,6 +66,9 @@ checks the box is focused before pressing a single key.
   asked to read, and say so in their descriptions here and in their `command.json`.
 - A host refuses results over 64,000 characters of JSON; the reading commands cut what they
   return to fit and say so in a note.
+- Tested live only on a very small workspace (one channel, one message, no search matches). Busy channels, threads with
+  replies, unread badges, direct messages, reactions, files and search results were tested on a simulated page, so
+  compare the first real results with what Slack shows.
 - Search only finds what Slack's index holds; very new messages can lag behind it, and the
   search covers what the signed-in member can see.
 

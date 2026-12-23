@@ -90,8 +90,8 @@
       "description": "Reads your Slack workspace: the channels and direct messages in the sidebar, what's unread without opening it, the messages in a channel or thread, and Slack's own search.",
       "version": "1.0.0",
       "file": "packages/slack-1.0.0.kit",
-      "size": 63679,
-      "sha256": "b8fe79882b316ce5fc8e53ee147ddb70156cae38bbd4babf3d63dceb8d56e0cb",
+      "size": 67839,
+      "sha256": "d1d7dd8f338f6debf0bc0836cda16f0dd9329864b3fd2dcfc675a3d751b6471e",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

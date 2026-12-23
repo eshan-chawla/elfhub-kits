@@ -1,6 +1,6 @@
 {
   "name": "Search messages",
-  "description": "Searches the workspace with Slack's own search and lists what it finds, newest first: author, channel, time, text, a link and Slack's own total. Types the query into Slack's search box (the only field this kit ever types in, checked focused first) and presses Enter; Slack's search operators work (from:, in:, before:, after:, has:link…). Never opens a result, so nothing is marked as read. When Slack finds nothing, the result says so with Slack's own no-results message as proof.",
+  "description": "Searches the workspace with Slack's own search and lists what it finds, in Slack's order: author, channel, time, text, a link and Slack's own total. Types the query into Slack's search box (the only field this kit ever types in, checked focused first) and presses Enter; Slack's search operators work (from:, in:, before:, after:, has:link…). Never opens a result, so nothing is marked as read. When Slack finds nothing, the result says so with Slack's own no-results message as proof.",
   "kind": "page",
   "effects": ["read", "navigate", "fill"],
   "page": "https://app.slack.com/client",

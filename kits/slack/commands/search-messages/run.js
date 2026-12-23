@@ -1,4 +1,4 @@
-// Searches Slack with its own search and lists what it finds, newest first: author, channel,
+// Searches Slack with its own search and lists what it finds, in Slack's order: author, channel,
 // time, text, a link, and Slack's own total. The search box is the ONLY place this kit ever
 // types; it checks the box is focused before typing a single key, and never opens a result,
 // so nothing is marked as read.
@@ -15,6 +15,14 @@ if (!kit.find(SIDEBAR)) {
   home.click();
   await kit.waitFor(SIDEBAR, 15000);
   await kit.sleep(1500); // let the view settle: a search box opened too early closes again
+}
+
+// Results of an earlier search may still be on screen: leave them, so they can't be taken for this one's.
+if (kit.find('[data-qa="search_view"]')) {
+  home.click();
+  for (let attempt = 0; attempt < 20 && kit.find('[data-qa="search_view"]'); attempt += 1) await kit.sleep(300);
+  if (kit.find('[data-qa="search_view"]')) throw new Error("An earlier Slack search is still open: close it and run again.");
+  await kit.sleep(1000);
 }
 
 // Open the search box with Slack's own top-bar button.
@@ -103,61 +111,50 @@ for (const line of Array.from(resultsView.querySelectorAll("h1, h2, h3, h4, [rol
 }
 if (totalMatches === null && sawEmptyState) totalMatches = 0;
 
-// Collect results, scrolling the list like every other Slack list (it keeps only what's near).
+// Slack removes results once they are off screen, so each one is read while it is there.
 const scroller = resultsView.querySelector(".c-virtual_list__scroll_container");
 const collected = new Map();
+function readResult(itemRow) {
+  const sender = itemRow.querySelector('[data-qa="message_sender_name"]');
+  const textElement = itemRow.querySelector('[data-qa="message-text"]') || itemRow.querySelector('[data-qa="message_content"]') || itemRow;
+  const timeShown = itemRow.querySelector("a.c-timestamp, [data-qa='timestamp_label'], [class*='timestamp']");
+  const channelElement = itemRow.querySelector('[data-qa*="channel_name"], [class*="search_result" i] [class*="channel" i], a[href*="/archives/"]:not(.c-timestamp)');
+  const permalink = itemRow.querySelector("a.c-timestamp[href]");
+  const holder = itemRow.querySelector("[data-msg-ts]");
+  const fromLink = permalink ? (permalink.getAttribute("href") || "").match(/p(\d{10})\d{6}\b/) : null;
+  const seconds = holder ? Number((holder.getAttribute("data-msg-ts") || "").split(".")[0]) : fromLink ? Number(fromLink[1]) : 0;
+  return {
+    author: sender ? kit.text(sender) : "",
+    channel: channelElement ? kit.text(channelElement) : "",
+    time: seconds ? new Date(seconds * 1000).toISOString() : "",
+    timeShown: timeShown ? kit.text(timeShown) : "",
+    text: String(textElement.innerText || textElement.textContent || "").replace(/[ \t\u00a0]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(),
+    link: permalink ? new URL(permalink.getAttribute("href"), location.origin).href : "",
+  };
+}
 function sweep() {
-  if (!scroller) return;
-  for (const itemRow of scroller.querySelectorAll(".c-virtual_list__item")) {
-    const container = itemRow.querySelector('[data-qa="message_container"]');
-    if (!container) continue;
-    const stamp = itemRow.querySelector("a.c-timestamp[href*='/p']");
-    const key = stamp ? (stamp.getAttribute("href") || "").match(/p(\d{16})\b/) : null;
-    const identity = key ? key[1] : (itemRow.getAttribute("data-item-key") || String(collected.size));
-    if (!collected.has(identity)) collected.set(identity, itemRow);
+  for (const itemRow of (scroller || resultsView).querySelectorAll(".c-virtual_list__item")) {
+    if (!itemRow.querySelector('[data-qa="message_container"]')) continue;
+    const found = readResult(itemRow);
+    const identity = found.link || itemRow.getAttribute("data-item-key") || found.author + "|" + found.time + "|" + found.text;
+    if (!collected.has(identity)) collected.set(identity, found);
   }
 }
 sweep();
 let quietRounds = 0;
-while (scroller && quietRounds < 3 && collected.size < LIMIT && kit.timeLeft() > 5000) {
+while (scroller && quietRounds < 4 && collected.size < LIMIT && kit.timeLeft() > 5000) {
   const before = collected.size;
-  const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
-  if (atBottom) quietRounds += 1; else quietRounds = 0;
-  scroller.scrollTop = Math.min(scroller.scrollHeight, scroller.scrollTop + Math.round(scroller.clientHeight * 0.8));
-  await kit.sleep(600);
+  scroller.scrollTop = Math.min(scroller.scrollHeight, scroller.scrollTop + Math.round(scroller.clientHeight * 0.7));
+  await kit.sleep(500);
   sweep();
-  if (collected.size === before && atBottom && quietRounds >= 3) break;
+  const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+  quietRounds = atBottom && collected.size === before ? quietRounds + 1 : 0;
 }
-
-function isoFromHref(itemRow) {
-  const stamp = itemRow.querySelector("a.c-timestamp[href*='/p']");
-  const found = stamp ? (stamp.getAttribute("href") || "").match(/p(\d{16})\b/) : null;
-  if (!found) return "";
-  const ts = found[1].slice(0, 10) + "." + found[1].slice(10);
-  const date = new Date(Number(ts.split(".")[0]) * 1000);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
-}
-
-const results = [];
-for (const itemRow of Array.from(collected.values()).slice(0, LIMIT)) {
-  const sender = itemRow.querySelector('[data-qa="message_sender_name"]');
-  const textSpan = itemRow.querySelector('[data-qa="message-text"]') || itemRow.querySelector('[data-qa$="-message_text"]');
-  const timeShown = itemRow.querySelector("a.c-timestamp, [data-qa='timestamp_label'], [class*='timestamp']");
-  const channelElement = itemRow.querySelector('[data-qa*="channel_name"], [class*="search_result" i] [class*="channel" i], a[href*="/archives/"]:not(.c-timestamp)');
-  const permalink = itemRow.querySelector("a.c-timestamp[href]");
-  results.push({
-    author: sender ? kit.text(sender) : "",
-    channel: channelElement ? kit.text(channelElement) : "",
-    time: isoFromHref(itemRow),
-    timeShown: timeShown ? kit.text(timeShown) : "",
-    text: textSpan ? kit.text(textSpan) : kit.text(itemRow),
-    link: permalink ? new URL(permalink.getAttribute("href"), location.origin).href : "",
-  });
-}
+const results = Array.from(collected.values()).slice(0, LIMIT);
 
 const notes = [];
 if (sawEmptyState) notes.push("Slack shows its own no-results message for this query");
-if (totalMatches === null) notes.push("Slack didn't show a total for this search");
+if (totalMatches === null) notes.push("Slack didn't show a total for this search, so there may be more matches than these");
 else if (results.length < totalMatches) notes.push("returned " + results.length + " of " + totalMatches + " matches" + (collected.size >= LIMIT ? " (stopped at the limit of " + LIMIT + ")" : ""));
 
 const result = {
@@ -169,11 +166,10 @@ const result = {
 if (notes.length) result.note = notes.join("; ");
 
 // A host refuses results over 64,000 characters: drop the last results until it fits.
-let serialized = JSON.stringify(result);
-while (serialized.length > 63500 && result.results.length > 1) {
+const noteBefore = result.note;
+while (JSON.stringify(result).length > 63500 && result.results.length > 1) {
   result.results.pop();
   result.count = result.results.length;
-  result.note = (result.note ? result.note + "; " : "") + "cut to fit the 64,000-character limit; the last results were left out";
-  serialized = JSON.stringify(result);
+  result.note = (noteBefore ? noteBefore + "; " : "") + "cut to fit the 64,000-character limit: the last results were left out";
 }
 return result;
