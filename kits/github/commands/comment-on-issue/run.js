@@ -41,23 +41,57 @@ function findCommentButton(box) {
 function enabled(button) {
   return Boolean(button && !button.disabled && button.getAttribute("aria-disabled") !== "true");
 }
-
-let box = null;
-const boxDeadline = Date.now() + 20000;
-while (Date.now() < boxDeadline) {
-  box = findCommentBox();
-  if (box && visible(box)) break;
-  await kit.sleep(200);
+// The form is drawn before GitHub's own code takes it over and clears it: anything filled earlier is lost.
+function pageReady() {
+  const app = kit.find("react-app");
+  return document.readyState === "complete" && (!app || app.classList.contains("loaded"));
 }
+// GitHub also swaps a field for a new one just after loading: wait until the same one has stayed for a while.
+async function settledField(find, milliseconds) {
+  const deadline = Date.now() + milliseconds;
+  let field = null;
+  let since = Date.now();
+  while (Date.now() < deadline) {
+    const current = pageReady() ? find() : null;
+    if (current !== field) {
+      field = current;
+      since = Date.now();
+    } else if (field && Date.now() - since >= 1200) {
+      return field;
+    }
+    await kit.sleep(100);
+  }
+  return null;
+}
+// Fills a field and checks the text is still there a moment later, looking the field up again each time.
+async function fillAndKeep(find, value) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const field = find();
+    if (field) {
+      field.focus();
+      setFieldValue(field, value);
+      await kit.sleep(700);
+      const current = find();
+      if (current && current.value === value) return true;
+    }
+    await kit.sleep(300);
+  }
+  return false;
+}
+
+let box = await settledField(findCommentBox, 25000);
 if (!box) {
   throw new Error("The comment box didn't appear: check the issue or pull request exists and comments are open.");
 }
 let button = findCommentButton(box);
 if (!button) throw new Error("The Comment button wasn't found next to the comment box.");
 
-box.focus();
-setFieldValue(box, text);
-if (box.value !== text) throw new Error("The comment text didn't stay in the comment box.");
+// GitHub brings back a comment the user started and didn't send: never overwrite it.
+if (box.value.trim() && box.value !== text) {
+  throw new Error("The comment box already holds an unsent draft. Nothing was sent: the user should post or clear that draft first, then run this again.");
+}
+if (!(await fillAndKeep(findCommentBox, text))) throw new Error("The comment text didn't stay in the comment box.");
+box = findCommentBox();
 const enabledDeadline = Date.now() + 5000;
 while (Date.now() < enabledDeadline && !enabled(findCommentButton(box))) await kit.sleep(150);
 button = findCommentButton(box);
@@ -65,6 +99,11 @@ if (!enabled(button)) {
   throw new Error("The Comment button didn't become available after filling the comment.");
 }
 
+box = findCommentBox();
+button = findCommentButton(box);
+if (!box || box.value !== text || !enabled(button)) {
+  throw new Error("The page cleared the comment before it could be posted. Nothing was sent: run it again.");
+}
 const beforeHeaders = kit.findAll('[data-testid="comment-header"]').length;
 const words = text.replace(/[`*_#>\[\]()!-]/g, " ").match(/[A-Za-z0-9]{3,}/g) || [];
 const keyword = words.sort((a, b) => b.length - a.length)[0] || "";

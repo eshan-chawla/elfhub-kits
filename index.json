@@ -10,8 +10,8 @@
       "description": "Reads repositories, issues, pull requests, your work and notifications on GitHub, and drafts issues or posts comments as separate, confirmed steps.",
       "version": "1.0.0",
       "file": "packages/github-1.0.0.kit",
-      "size": 104458,
-      "sha256": "01457dc07ba7808cfc341d0f557d0e47f9346d5e2553597bd9da9dc2a47cb47a",
+      "size": 108926,
+      "sha256": "08864b8f71bda77723c588c451db6df31c804ee250f8203e5523e9b9b6e957de",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",

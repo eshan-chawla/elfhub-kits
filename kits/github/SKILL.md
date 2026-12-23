@@ -48,13 +48,14 @@ forks, follows, settings or read state.
   unread.
 - `draft-issue` (fill, navigate): opens a repository's new issue form and fills `title` and optional `body`, stopping
   before Create. If the repository shows a template chooser it opens a blank issue when offered, otherwise the first
-  template. Returns `filled` and `leftForTheUser`; the draft stays open for `submit-issue`. By hand: open
+  template, which `template` and `note` name so the user can check it. Returns `filled` and `leftForTheUser`; the draft stays open for `submit-issue`. By hand: open
   `github.com/<owner>/<repo>/issues/new`, choose a template if asked, and type the title and body.
 - `submit-issue` (submit, publish): creates the issue draft that `draft-issue` left open. Refuses when no new issue
   form is open or when the title is empty, and clicks Create only once. By hand: review the open draft and click
   Create.
 - `comment-on-issue` (submit, publish): posts one comment with `body` on an issue or pull request (number in
   `owner`/`repo`). Fills the comment box, verifies the text, clicks Comment once and checks the new comment appeared.
+  Refuses if the box already holds an unsent draft, so the user's own unfinished comment is never overwritten.
   By hand: open the issue or pull request, type the comment at the bottom and click Comment.
 
 ## About GitHub

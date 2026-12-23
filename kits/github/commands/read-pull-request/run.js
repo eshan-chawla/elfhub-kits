@@ -8,7 +8,12 @@ if (!owner || !repo || !Number.isInteger(number) || number < 1) {
 
 function blockText(element) {
   if (!element) return "";
-  return (element.innerText || element.textContent || "").replace(/\r\n/g, "\n").trim();
+  // innerText leaves out closed "details" sections: open them for the read, then close them again.
+  const closed = Array.from(element.querySelectorAll("details:not([open])"));
+  for (const section of closed) section.open = true;
+  const text = (element.innerText || element.textContent || "").replace(/\r\n/g, "\n").trim();
+  for (const section of closed) section.open = false;
+  return text;
 }
 
 const heading = await kit.waitFor("h1", 20000).catch(() => null);
