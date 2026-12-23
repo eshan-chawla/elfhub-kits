@@ -1,0 +1,40 @@
+{
+  "name": "Search places",
+  "description": "Searches Google Maps for places matching a query (for example \"coffee near Union Square San Francisco\") and returns each place's name, rating, review count, category, address, open state and Google Maps link, leaving out sponsored results. Handles a query that opens one place directly. limit (default 20) caps the list; note says when more results exist, sponsored results were excluded, or fields weren't shown.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.google.com/maps/search/{query}?hl=en",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "What to search for on Google Maps, such as a category and place or a place name and address", "maxLength": 300 },
+      "limit": { "type": "integer", "description": "The most places to return (default 20)", "minimum": 1, "maximum": 200, "default": 20 }
+    },
+    "required": ["query"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "places": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "rating": { "type": ["number", "null"], "description": "Star rating, or null when the page doesn't show one" },
+            "reviewCount": { "type": ["integer", "null"], "description": "Number of reviews, or null when the page doesn't show one (Google Maps' headless limited view omits review counts)" },
+            "category": { "type": ["string", "null"] },
+            "address": { "type": ["string", "null"] },
+            "openState": { "type": ["string", "null"], "description": "As the page shows it, for example Open · Closes 8 PM or Closed · Opens 7 AM Wed" },
+            "link": { "type": "string", "description": "Absolute Google Maps place link" }
+          }
+        }
+      },
+      "pageTotal": { "type": "integer", "description": "Present when the page's end-of-list marker was reached: total non-sponsored places on the list" },
+      "note": { "type": "string", "description": "Present when the list was limited or incomplete, sponsored results were excluded, nothing matched, or fields weren't shown" }
+    }
+  },
+  "doneWhen": "The places matching the query, up to limit, are returned with their fields and links and sponsored results are left out; or the note says Google Maps found no match.",
+  "timeoutSeconds": 120
+}

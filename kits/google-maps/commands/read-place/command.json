@@ -1,0 +1,44 @@
+{
+  "name": "Read place",
+  "description": "Opens one place on Google Maps (by name and address) and returns its name, category, rating, review count, price level, address, phone, website, plus code, opening hours for each day, current open state and link. Fields the page doesn't show are null and listed in note. Use after search-places when you need a place's contact details and hours; give a specific name and address so the search opens the place itself.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.google.com/maps/search/{place}?hl=en",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "place": { "type": "string", "description": "The place's name and address (or enough detail to open just that place), for example \"Caffe Central, 133 O'Farrell St, San Francisco\"", "maxLength": 300 }
+    },
+    "required": ["place"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string" },
+      "category": { "type": ["string", "null"] },
+      "rating": { "type": ["number", "null"] },
+      "reviewCount": { "type": ["integer", "null"], "description": "Number of reviews, or null when the page doesn't show one" },
+      "priceLevel": { "type": ["string", "null"], "description": "Dollar-sign price level such as $$, or null when the page doesn't show one" },
+      "address": { "type": ["string", "null"] },
+      "phone": { "type": ["string", "null"] },
+      "website": { "type": ["string", "null"], "description": "Absolute website address" },
+      "plusCode": { "type": ["string", "null"] },
+      "hours": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "day": { "type": "string", "description": "Day name as shown, with any holiday note" },
+            "hours": { "type": "string", "description": "Opening hours as shown, or Closed" }
+          }
+        },
+        "description": "Opening hours for each day the page shows (seven entries in the full view; the headless limited view shows only today)"
+      },
+      "openState": { "type": ["string", "null"], "description": "Current open state as shown, e.g. Open · Closes 9 PM" },
+      "link": { "type": "string", "description": "Google Maps link for the place" },
+      "note": { "type": "string", "description": "Present when fields aren't shown on the page or the list of days is incomplete" }
+    }
+  },
+  "doneWhen": "The place's fields and hours are returned, with note naming every field or day the page didn't show.",
+  "timeoutSeconds": 90
+}
