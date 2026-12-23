@@ -1,0 +1,31 @@
+{
+  "name": "Read video",
+  "description": "Opens a YouTube video, pauses it, and returns its title, channel, subscriber count, views, published date, likes, full expanded description and link. Opens the video, which can add it to the signed-in user's watch history. Use it to read details about one video, not to interact with it.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/watch?v={video-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "video-id": { "type": "string", "description": "The video's 11-character id, from search-videos, list-channel-videos or read-playlist, or the v= part of its link", "pattern": "^[A-Za-z0-9_-]{11}$" }
+    },
+    "required": ["video-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string" },
+      "channel": { "type": "string" },
+      "subscribers": { "type": "string", "description": "Subscriber count as the video page shows it, e.g. 4.57M subscribers" },
+      "views": { "type": "string", "description": "View count as the video page shows it, e.g. 1,848,947,726 views" },
+      "published": { "type": "string", "description": "Published date as the video page shows it, e.g. Oct 24, 2009" },
+      "likes": { "type": "string", "description": "Like count as the video page shows it, e.g. 19M; empty when the page shows no count" },
+      "description": { "type": "string", "description": "The video's full description, expanded before reading" },
+      "link": { "type": "string", "description": "The video's watch address" },
+      "paused": { "type": "boolean", "description": "True when the video was paused" },
+      "note": { "type": "string" }
+    }
+  },
+  "doneWhen": "The video page's title, channel, subscribers, views, published date, likes and full expanded description are returned and the video is paused.",
+  "timeoutSeconds": 90
+}

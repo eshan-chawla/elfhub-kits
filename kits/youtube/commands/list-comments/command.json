@@ -1,0 +1,39 @@
+{
+  "name": "List comments",
+  "description": "Opens a YouTube video and lists its top comments (YouTube's default Top comments order): author, text, likes, date and reply count, up to limit, with the page's own total comment count. Says clearly when comments are turned off or the video has none. Opens the video, which can add it to the signed-in user's watch history.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/watch?v={video-id}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "video-id": { "type": "string", "description": "The video's 11-character id, from search-videos, list-channel-videos or read-playlist", "pattern": "^[A-Za-z0-9_-]{11}$" },
+      "limit": { "type": "integer", "description": "The most top comments to return (default 20)", "minimum": 1, "maximum": 100, "default": 20 }
+    },
+    "required": ["video-id"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "The total comment count YouTube shows in the comments header, when it shows one" },
+      "commentsTurnedOff": { "type": "boolean", "description": "True when the page says comments are turned off" },
+      "comments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "author": { "type": "string", "description": "The commenter's name/handle as shown" },
+            "text": { "type": "string", "description": "The full comment text" },
+            "likes": { "type": "string", "description": "Like count as the comment shows it, e.g. 433K, or 0" },
+            "date": { "type": "string", "description": "When it was posted, as the comment shows it" },
+            "replyCount": { "type": "integer", "description": "How many replies the comment shows, or 0" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Says when comments are off, empty, limited, or may be incomplete" }
+    }
+  },
+  "doneWhen": "Up to limit top comments are returned with their fields and pageTotal, or the result says comments are turned off or there are none, or says the list may be incomplete.",
+  "timeoutSeconds": 120
+}

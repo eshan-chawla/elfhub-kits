@@ -1,0 +1,39 @@
+{
+  "name": "Search videos",
+  "description": "Searches YouTube for videos and lists the regular video results: title, channel, views, published time, length, video id and link. Ads and Shorts are left out and the note says so. YouTube's search has no total; returns up to limit results, newest relevance order as YouTube shows them.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/results?search_query={query}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "What to search for, as you'd type it into YouTube's search box", "maxLength": 500 },
+      "limit": { "type": "integer", "description": "The most video results to return (default 20)", "minimum": 1, "maximum": 100, "default": 20 }
+    },
+    "required": ["query"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "videos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "videoId": { "type": "string", "description": "The video's id, for read-video, read-transcript and list-comments" },
+            "title": { "type": "string" },
+            "channel": { "type": "string", "description": "The channel name as the result shows it (may name collaborators)" },
+            "views": { "type": "string", "description": "View count as the result shows it, e.g. 6.2M" },
+            "published": { "type": "string", "description": "When it was published, as the result shows it, e.g. 1mo ago" },
+            "length": { "type": "string", "description": "The video's length, e.g. 1:01:48" },
+            "link": { "type": "string", "description": "The video's watch address" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Says ads and Shorts are left out and whether the list was cut by limit or may be incomplete" }
+    }
+  },
+  "doneWhen": "Up to limit regular video results are returned with their fields and the note says ads and Shorts are left out and whether more results may exist.",
+  "timeoutSeconds": 120
+}

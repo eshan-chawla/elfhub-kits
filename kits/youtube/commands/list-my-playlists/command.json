@@ -1,0 +1,38 @@
+{
+  "name": "List my playlists",
+  "description": "Lists the signed-in user's playlists from YouTube's Playlists page: title, playlist id, link, visibility and the count the page shows for each (videoCount for 'N videos', lessonCount for 'N lessons'; a Mix may show no count), up to limit. Requires being signed in to YouTube. Reads only the playlists list page and changes nothing. YouTube doesn't show a playlist total; the note says whether the list stopped at limit or may be incomplete.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://www.youtube.com/feed/playlists",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": { "type": "integer", "description": "The most playlists to return (default 100)", "minimum": 1, "maximum": 500, "default": 100 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "playlists": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "playlistId": { "type": "string", "description": "The playlist's id, for read-playlist" },
+            "link": { "type": "string", "description": "The playlist's address" },
+            "visibility": { "type": "string", "description": "Private, Unlisted or Public as shown (empty when the page shows no label, which can mean public or someone else's saved playlist)" },
+            "videoCount": { "type": "integer", "description": "How many videos the page shows, when the badge says 'N videos'" },
+            "lessonCount": { "type": "integer", "description": "How many lessons the page shows, when the badge says 'N lessons'" },
+            "countLabel": { "type": "string", "description": "videos, lessons, mix, or unknown" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Says the user has no playlists, or that YouTube shows no total and whether the list was cut, may be incomplete, or has playlists whose counts are lessons or not shown" }
+    }
+  },
+  "doneWhen": "Up to limit playlists are returned with their fields and the page's counts, or the result says the user has no playlists or isn't signed in.",
+  "timeoutSeconds": 180
+}
