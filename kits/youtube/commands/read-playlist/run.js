@@ -48,7 +48,29 @@ if (!first) {
   throw new Error("YouTube didn't show any videos for this playlist.");
 }
 
-const list = await kit.loadAll(ITEM, { total: initialTotal, maxItems: limit, quietMilliseconds: 1200 });
+// YouTube keeps a "more to load" element at the end of a list until everything is loaded. Loading stops at the
+// limit or when that element is gone; if it's still there, the list isn't complete.
+function moreToLoad() {
+  return kit.findAll("yt-continuation-item-view-model, ytd-continuation-item-renderer")
+    .some((element) => element.getClientRects().length > 0);
+}
+let quietSince = Date.now();
+let loadedCount = kit.findAll(ITEM).length;
+const wanted = initialTotal === undefined ? limit : Math.min(limit, initialTotal);
+while (loadedCount < wanted && moreToLoad() && kit.timeLeft() > 4000 && Date.now() - quietSince < 12000) {
+  const last = kit.findAll(ITEM).pop();
+  if (last) last.scrollIntoView({ block: "end" });
+  window.scrollBy(0, 900);
+  await kit.sleep(500);
+  const now = kit.findAll(ITEM).length;
+  if (now > loadedCount) {
+    loadedCount = now;
+    quietSince = Date.now();
+  }
+}
+// Suggestions under a finished playlist have a "more to load" element too: the playlist's own total settles it.
+const list = { items: kit.findAll(ITEM), more: moreToLoad() };
+if (initialTotal !== undefined && list.items.length >= initialTotal) list.more = false;
 const pageTotal = parseTotal();
 const headerText = kit.text(kit.find("ytd-browse #header"));
 let playlistTitle = "";
@@ -67,6 +89,18 @@ if (ownerEl) owner = (ownerEl.getAttribute("aria-label") || "").replace(/^by\s+/
 if (!owner && headerText) {
   const match = headerText.match(/by ([^•·]+?)\s*[•·]\s*Playlist/i);
   if (match) owner = match[1].trim();
+}
+
+// Hosts refuse a result over 64,000 characters: keep what fits and say how many were kept.
+function fitToSize(items) {
+  let used = 0;
+  let kept = 0;
+  while (kept < items.length) {
+    used += JSON.stringify(items[kept]).length + 2;
+    if (used > 56000) break;
+    kept += 1;
+  }
+  return items.slice(0, kept);
 }
 
 const seen = new Set();
@@ -166,6 +200,9 @@ for (const item of list.items) {
 }
 
 if (videos.length === 0) throw new Error("No videos could be read from this playlist.");
+const fitted = fitToSize(videos);
+const cutForSize = fitted.length < videos.length;
+videos.length = fitted.length;
 const result = { playlistId, title: playlistTitle, owner, count: videos.length, videos };
 if (pageTotal !== undefined) result.pageTotal = pageTotal;
 const notes = [];
@@ -175,8 +212,8 @@ if (pageTotal !== undefined && videos.length < pageTotal) {
 }
 if (pageTotal === undefined) notes.push("YouTube didn't show a total for this playlist.");
 if (shortCount > 0) notes.push(`Includes ${shortCount} Short${shortCount === 1 ? "" : "s"} (labeled type short).`);
-if (!list.complete && list.reason && list.reason !== "reached maxItems" && !(pageTotal !== undefined && videos.length >= pageTotal)) {
-  notes.push(`The list may be incomplete (${list.reason}).`);
-}
+if (cutForSize) notes.push(`Cut at ${videos.length} videos to stay under the result size limit; the playlist has more.`);
+else if (videos.length >= limit && (list.more || list.items.length > videos.length)) notes.push(`Stopped at limit ${limit}; the playlist has more videos.`);
+else if (list.more) notes.push("The list is incomplete: YouTube still had more videos to load.");
 if (notes.length > 0) result.note = notes.join(" ");
 return result;

@@ -1,4 +1,6 @@
 const videoId = String(kit.inputs["video-id"] || "").trim();
+const rawFrom = Number(kit.inputs["from-segment"]);
+const from = Number.isFinite(rawFrom) && rawFrom >= 1 ? Math.floor(rawFrom) : 1;
 
 const pageEl = await kit.waitFor("ytd-watch-metadata, #movie_player", 20000).catch(() => null);
 if (!pageEl) {
@@ -74,10 +76,21 @@ if (segmentEls.length === 0) {
   throw new Error("YouTube didn't show a transcript for this video.");
 }
 
+// The lines can arrive in stages: go on only when two counts a moment apart agree.
+for (let tries = 0; tries < 20 && kit.timeLeft() > 3000; tries += 1) {
+  const before = segmentEls.length;
+  await kit.sleep(500);
+  segmentEls = kit.findAll("transcript-segment-view-model, ytd-transcript-segment-renderer");
+  if (segmentEls.length === before) break;
+}
+const total = segmentEls.length;
+if (from > total) throw new Error(`This transcript has ${total} segments, so there's nothing from segment ${from} on.`);
+
 const segments = [];
+let position = from - 1;
 let usedCharacters = 0;
 let cut = false;
-for (const segment of segmentEls) {
+for (const segment of segmentEls.slice(from - 1)) {
   const timestamp = kit.text(segment.querySelector(".ytwTranscriptSegmentViewModelTimestamp, .segment-timestamp, #timestamp"));
   let text = "";
   const textEls = Array.from(segment.querySelectorAll("span[role='text'], .segment-text, .ytwTranscriptSegmentViewModelText"));
@@ -88,7 +101,10 @@ for (const segment of segmentEls) {
     text = kit.text(segment);
     if (timestamp && text.startsWith(timestamp)) text = text.slice(timestamp.length).trim();
   }
-  if (!text) continue;
+  if (!text) {
+    position += 1;
+    continue;
+  }
   const entry = { timestamp, text };
   const size = JSON.stringify(entry).length + 2;
   if (usedCharacters + size > 58000 && segments.length > 0) {
@@ -96,12 +112,14 @@ for (const segment of segmentEls) {
     break;
   }
   segments.push(entry);
+  position += 1;
   usedCharacters += size;
 }
 
-const result = { hasTranscript: true, count: segments.length, segments };
+const result = { hasTranscript: true, count: segments.length, total, segments };
 if (cut) {
-  result.note = `Transcript cut at ${segments.length} of ${segmentEls.length} segments to stay under the result size limit.`;
+  result.nextSegment = position + 1;
+  result.note = `Segments ${from} to ${position} of ${total}, cut to stay under the result size limit. Run again with from-segment ${position + 1} for the rest.`;
 } else if (segments.length === 0) {
   result.note = "The transcript panel opened but had no readable segments.";
 }

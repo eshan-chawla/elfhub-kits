@@ -23,7 +23,7 @@
             "title": { "type": "string" },
             "playlistId": { "type": "string", "description": "The playlist's id, for read-playlist" },
             "link": { "type": "string", "description": "The playlist's address" },
-            "visibility": { "type": "string", "description": "Private, Unlisted or Public as shown (defaults to Public when the page shows no label)" },
+            "visibility": { "type": "string", "description": "Private, Unlisted or Public as shown (empty when the page shows no label, which can mean public or someone else's saved playlist)" },
             "videoCount": { "type": "integer", "description": "How many videos the page shows, when the badge says 'N videos'" },
             "lessonCount": { "type": "integer", "description": "How many lessons the page shows, when the badge says 'N lessons'" },
             "countLabel": { "type": "string", "description": "videos, lessons, mix, or unknown" }

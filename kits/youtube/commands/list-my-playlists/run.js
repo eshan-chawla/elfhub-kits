@@ -24,6 +24,18 @@ if (items.length === 0) {
 }
 
 const list = await kit.loadAll(ITEM, { maxItems: limit, quietMilliseconds: 1200 });
+// Hosts refuse a result over 64,000 characters: keep what fits and say how many were kept.
+function fitToSize(items) {
+  let used = 0;
+  let kept = 0;
+  while (kept < items.length) {
+    used += JSON.stringify(items[kept]).length + 2;
+    if (used > 56000) break;
+    kept += 1;
+  }
+  return items.slice(0, kept);
+}
+
 const seen = new Set();
 const playlists = [];
 let lessonCount = 0;
@@ -49,7 +61,7 @@ for (const card of list.items) {
   if (!playlistId || seen.has(playlistId)) continue;
   seen.add(playlistId);
 
-  let visibility = "Public";
+  let visibility = "";
   for (const span of lockup.querySelectorAll("span")) {
     const text = kit.text(span);
     if (/^(Private|Unlisted|Public)$/i.test(text)) {
@@ -86,6 +98,9 @@ for (const card of list.items) {
 }
 
 if (playlists.length === 0) throw new Error("No playlists could be read from this page.");
+const fitted = fitToSize(playlists);
+const cutForSize = fitted.length < playlists.length;
+playlists.length = fitted.length;
 const result = { count: playlists.length, playlists };
 const notes = ["YouTube doesn't show a playlist total on this page."];
 if (playlists.length >= limit) notes.push(`Stopped at limit ${limit}; more playlists may exist.`);
@@ -95,5 +110,9 @@ if (!list.complete && list.reason && list.reason !== "reached maxItems" && playl
 if (lessonCount > 0) notes.push(`${lessonCount} playlist${lessonCount === 1 ? " shows a lesson count" : "s show lesson counts"} instead of a video count.`);
 if (mixCount > 0) notes.push(`${mixCount} Mix${mixCount === 1 ? " shows" : "es show"} no count on the page.`);
 if (unknownCount > 0) notes.push(`${unknownCount} playlist${unknownCount === 1 ? " shows" : "s show"} no readable count.`);
+if (cutForSize) notes.push("Cut to stay under the result size limit; there are more.");
+if (kit.findAll("yt-continuation-item-view-model, ytd-continuation-item-renderer").some((element) => element.getClientRects().length > 0)) {
+  notes.push("YouTube still had more to load, so the list isn't complete.");
+}
 result.note = notes.join(" ");
 return result;

@@ -81,6 +81,18 @@ while (kit.timeLeft() > 2500) {
 const threadEls = kit.findAll("ytd-comment-thread-renderer");
 pageTotal = parseTotal();
 
+// Hosts refuse a result over 64,000 characters: keep what fits and say how many were kept.
+function fitToSize(items) {
+  let used = 0;
+  let kept = 0;
+  while (kept < items.length) {
+    used += JSON.stringify(items[kept]).length + 2;
+    if (used > 56000) break;
+    kept += 1;
+  }
+  return items.slice(0, kept);
+}
+
 const seen = new Set();
 const comments = [];
 for (const thread of threadEls) {
@@ -103,13 +115,17 @@ for (const thread of threadEls) {
 
 if (comments.length === 0) throw new Error("Comments didn't load on this video.");
 
+const fitted = fitToSize(comments);
+const cutForSize = fitted.length < comments.length;
+comments.length = fitted.length;
 const result = { count: comments.length, comments };
 if (pageTotal !== undefined) result.pageTotal = pageTotal;
 const notes = [];
 if (pageTotal !== undefined && comments.length < pageTotal) {
   const limited = comments.length >= limit ? ` (limit ${limit})` : "";
   notes.push(`Returned the top ${comments.length} of ${pageTotal} comments${limited}.`);
-  if (comments.length < limit) notes.push("More comments exist but didn't load (the list may be incomplete).");
+  if (cutForSize) notes.push("Cut to stay under the result size limit.");
+  else if (comments.length < limit) notes.push("More comments exist but didn't load (the list may be incomplete).");
 }
 if (pageTotal === undefined) notes.push("YouTube didn't show a comment total.");
 if (notes.length > 0) result.note = notes.join(" ");

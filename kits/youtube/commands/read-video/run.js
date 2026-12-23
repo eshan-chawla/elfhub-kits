@@ -82,7 +82,6 @@ if (visibleLike) {
     const aria = visibleLike.getAttribute("aria-label") || "";
     const exact = aria.match(/along with ([\d,]+) other people/i);
     if (exact) likes = exact[1];
-    else if (/^like this video/i.test(aria)) likes = "0";
   }
 }
 
@@ -94,13 +93,26 @@ if (expand) {
     await kit.sleep(600);
   }
 }
+// Keeps line breaks, and puts back the full address of links YouTube shortens with "...".
+function descriptionText(element) {
+  let text = (element.innerText || element.textContent || "").replace(/\u00a0/g, " ");
+  for (const anchor of element.querySelectorAll("a[href]")) {
+    const shown = (anchor.innerText || "").replace(/\u00a0/g, " ").trim();
+    if (!/(\.\.\.|…)$/.test(shown)) continue;
+    let address;
+    try { address = new URL(anchor.getAttribute("href"), location.origin); } catch (error) { continue; }
+    const target = address.pathname === "/redirect" ? address.searchParams.get("q") : address.href;
+    if (target) text = text.replace(shown, () => target);
+  }
+  return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
 let description = "";
 const descAttr = kit.find("#description-inline-expander yt-attributed-string");
-if (descAttr) description = kit.text(descAttr);
+if (descAttr) description = descriptionText(descAttr);
 if (!description) {
   const descRoot = kit.find("#description-inline-expander");
   if (descRoot) {
-    description = kit.text(descRoot)
+    description = descriptionText(descRoot)
       .replace(/\s*(?:…\s*)?more$/i, "")
       .replace(/\s*Show less$/i, "")
       .trim();
@@ -108,7 +120,7 @@ if (!description) {
 }
 
 const result = { title, channel, subscribers, views, published, likes, description, link, paused: true };
-if (!channel || !subscribers || !views || !published) {
+if (!channel || !subscribers || !views || !published || !likes) {
   result.note = "Some video details weren't shown on the page and are empty.";
 }
 return result;

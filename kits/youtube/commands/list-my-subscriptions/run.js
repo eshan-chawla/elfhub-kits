@@ -24,6 +24,18 @@ if (items.length === 0) {
 }
 
 const list = await kit.loadAll(ITEM, { maxItems: limit, quietMilliseconds: 1200 });
+// Hosts refuse a result over 64,000 characters: keep what fits and say how many were kept.
+function fitToSize(items) {
+  let used = 0;
+  let kept = 0;
+  while (kept < items.length) {
+    used += JSON.stringify(items[kept]).length + 2;
+    if (used > 56000) break;
+    kept += 1;
+  }
+  return items.slice(0, kept);
+}
+
 const seen = new Set();
 const channels = [];
 for (const card of list.items) {
@@ -50,11 +62,18 @@ for (const card of list.items) {
 }
 
 if (channels.length === 0) throw new Error("No subscriptions could be read from this page.");
+const fitted = fitToSize(channels);
+const cutForSize = fitted.length < channels.length;
+channels.length = fitted.length;
 const result = { count: channels.length, channels };
 const notes = ["YouTube doesn't show a subscription total on this page."];
 if (channels.length >= limit) notes.push(`Stopped at limit ${limit}; more subscriptions may exist.`);
 if (!list.complete && list.reason && list.reason !== "reached maxItems" && channels.length < limit) {
   notes.push(`The list may be incomplete (${list.reason}).`);
+}
+if (cutForSize) notes.push("Cut to stay under the result size limit; there are more.");
+if (kit.findAll("yt-continuation-item-view-model, ytd-continuation-item-renderer").some((element) => element.getClientRects().length > 0)) {
+  notes.push("YouTube still had more to load, so the list isn't complete.");
 }
 result.note = notes.join(" ");
 return result;

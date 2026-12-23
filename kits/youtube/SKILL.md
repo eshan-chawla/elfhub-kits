@@ -30,7 +30,8 @@ can add that video to the signed-in user's watch history. Say so when that matte
   history). By hand: open the video, pause it, click "...more" under the description to read all of it, and read the
   title, channel, subscriber count, views, date and like count.
 - `read-transcript` (read, navigate): opens one video by `video-id`, expands the description, clicks YouTube's own
-  "Show transcript", and returns every transcript segment with its `timestamp` and `text`. Returns `hasTranscript:
+  "Show transcript", and returns every transcript segment with its `timestamp` and `text`. A long transcript comes in parts:
+  pass `nextSegment` back as `from-segment` to read on. Returns `hasTranscript:
   false` with a clear note when YouTube offers no transcript. Opens the video (watch history). By hand: open the video,
   click "...more" in the description, click "Show transcript", and read the timestamps and lines.
 - `list-comments` (read, navigate): opens one video by `video-id` and returns up to `limit` top comments (default 20)
@@ -73,8 +74,8 @@ can add that video to the signed-in user's watch history. Say so when that matte
   default order (Top comments), and replies are counted but not expanded.
 - **Transcripts:** `read-transcript` uses the page's own "Show transcript" panel after expanding the description with
   "...more". Some videos (for example some Shorts or videos without captions) have no Show transcript option; the
-  command says clearly that the video has no transcript. Very long transcripts may be cut to stay under the host's
-  64,000-character result limit, and `note` says how many segments were left out.
+  command says clearly that the video has no transcript. Very long transcripts are cut to stay under the host's
+  64,000-character result limit: `total` says how many segments there are, and `nextSegment` where to read on.
 - **Playlists:** A public playlist can contain regular videos, Shorts, or both. Regular playlist cards show title,
   channel, views, published time and length; Shorts cards show title and views and are returned with `type: "short"`.
   The playlist header shows its own "N videos" total; `read-playlist` returns the first `limit` entries and says when

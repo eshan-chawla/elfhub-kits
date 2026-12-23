@@ -7,7 +7,8 @@
   "inputSchema": {
     "type": "object",
     "properties": {
-      "video-id": { "type": "string", "description": "The video's 11-character id, from search-videos, list-channel-videos or read-playlist", "pattern": "^[A-Za-z0-9_-]{11}$" }
+      "video-id": { "type": "string", "description": "The video's 11-character id, from search-videos, list-channel-videos or read-playlist", "pattern": "^[A-Za-z0-9_-]{11}$" },
+      "from-segment": { "type": "integer", "description": "The segment to start from, to read the rest of a long transcript: nextSegment from the last run (default 1)", "minimum": 1, "default": 1 }
     },
     "required": ["video-id"]
   },
@@ -16,6 +17,8 @@
     "properties": {
       "hasTranscript": { "type": "boolean", "description": "False when YouTube offers no transcript for this video" },
       "count": { "type": "integer", "description": "How many transcript segments were returned" },
+      "total": { "type": "integer", "description": "How many segments the whole transcript has" },
+      "nextSegment": { "type": "integer", "description": "Present when the transcript was cut: pass it as from-segment to read on" },
       "segments": {
         "type": "array",
         "items": {

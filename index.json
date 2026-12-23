@@ -90,8 +90,8 @@
       "description": "Reads YouTube without changing anything: search videos, read a video's details, transcript and top comments, list a channel's latest videos, a public playlist's videos, and the signed-in user's subscriptions and playlists.",
       "version": "1.0.0",
       "file": "packages/youtube-1.0.0.kit",
-      "size": 69044,
-      "sha256": "b00298dc470992886cfca8a884e7072a521c20561f1a3733438f531645a3884b",
+      "size": 74855,
+      "sha256": "7cca3e80e69d967db595434437e42c63d93869757d6150f988a1a10fa4202fe6",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",
