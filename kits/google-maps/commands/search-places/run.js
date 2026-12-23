@@ -74,7 +74,7 @@ function placeFromArticle(article) {
     const parts = infoLine.split("·").map(clean).filter(Boolean);
     if (parts.length) {
       category = parts[0] || null;
-      const rest = parts.slice(1).filter((part) => !/^\${1,4}$/.test(part));
+      const rest = parts.slice(1).filter((part) => !/^\$[\d$–\-+,.\s]*$/.test(part));
       address = rest.length ? rest[rest.length - 1] : null;
     }
   }

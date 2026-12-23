@@ -187,13 +187,27 @@ if (!initialMode) {
 if (initialMode.getAttribute("aria-checked") !== "true") {
   initialMode.click();
 }
+function noRouteMessage() {
+  const match = (document.body.innerText || "").match(/Sorry, (?:we could not calculate|we can't|we couldn't|your search)[^\n]*/i);
+  return match ? clean(match[0]) : "";
+}
+// The message for the previous mode can still be up right after switching: it counts once it has stayed 2 seconds.
+let messageSince = 0;
 const switched = await waitFor(() => {
+  const chosen = modeButton(modeLabel);
+  if (noRouteMessage() && chosen && chosen.getAttribute("aria-checked") === "true") {
+    if (!messageSince) messageSince = Date.now();
+    if (Date.now() - messageSince > 2000) return true;
+  } else {
+    messageSince = 0;
+  }
   const button = modeButton(modeLabel);
   if (!button || button.getAttribute("aria-checked") !== "true") return false;
   const cards = routeCards();
   if (!cards.length) return false;
   return iconLabel(cards[0]) === modeLabel;
 }, 15000);
+if (messageSince && noRouteMessage()) throw new Error("Google Maps found no " + modeInput + " route: " + noRouteMessage());
 if (!switched) {
   throw new Error("Google Maps didn't switch to " + modeInput + " directions: the mode wasn't applied.");
 }
@@ -248,10 +262,10 @@ if (detailsButton) {
     steps = transitGroups.map(parseTransitGroup).filter((step) => step.instruction);
     notes.push("Transit steps are the route's walking and transit legs; collapsed turn-by-turn walking details and stop lists aren't included.");
   } else {
-    const main = kit.find('[role="main"]') || document.body;
-    const allStepElements = () => Array.from(main.querySelectorAll("[data-stepindex]"));
+    // The full page has more than one main area, so the steps are looked up in the whole document.
+    const allStepElements = () => Array.from(document.querySelectorAll("[data-stepindex]"));
     if (allStepElements().some((step) => !isVisible(step))) {
-      const collapsedGroups = Array.from(main.querySelectorAll('[data-group-id^="group_"]')).filter((group) =>
+      const collapsedGroups = Array.from(document.querySelectorAll('[data-group-id^="group_"]')).filter((group) =>
         Array.from(group.querySelectorAll("[data-stepindex]")).some((step) => !isVisible(step))
       );
       for (const group of collapsedGroups) {

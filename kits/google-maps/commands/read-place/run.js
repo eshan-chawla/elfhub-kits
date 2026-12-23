@@ -102,21 +102,16 @@ function websiteOf(main) {
   return ariaPrefixed(main, "Website");
 }
 
+// The price in the place's own header (name, rating, category) only: reviews and nearby places show prices too.
 function priceLevelOf(main) {
-  const labeled = Array.from(main.querySelectorAll("[aria-label]")).find((element) => {
-    const label = element.getAttribute("aria-label") || "";
-    return /price/i.test(label) && /\$/.test(label);
-  });
-  if (labeled) {
-    const match = (labeled.getAttribute("aria-label") || "").match(/\${1,4}/);
-    if (match) return match[0];
-  }
-  const leaves = Array.from(main.querySelectorAll("*")).filter(
-    (element) => element.children.length === 0 && !element.closest("[data-review-id]")
-  );
-  for (const leaf of leaves) {
-    const text = clean(leaf.textContent);
-    const match = text.match(/(?:^|[·\s])(\${1,4})(?=$|[·\s])/);
+  const heading = main.querySelector("h1");
+  const category = main.querySelector('button[jsaction*=".category"]');
+  let header = heading;
+  while (header && header !== main && !(category && header.contains(category))) header = header.parentElement;
+  if (!header || header === main) return null;
+  for (const leaf of header.querySelectorAll("*")) {
+    if (leaf.children.length || heading.contains(leaf)) continue;
+    const match = clean(leaf.textContent).match(/^·?\s*(\${1,4}|\$[\d,]+(?:\s*[–-]\s*\$?[\d,]+|\+)?)(?:\s+per person)?\s*·?$/i);
     if (match) return match[1];
   }
   return null;

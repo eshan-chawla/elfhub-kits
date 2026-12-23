@@ -61,8 +61,8 @@
       "description": "Searches Google Maps for places, reads a place's details and reviews, and gets directions between two places; all read-only, no sign-in needed.",
       "version": "1.0.0",
       "file": "packages/google-maps-1.0.0.kit",
-      "size": 48550,
-      "sha256": "8ceafd162ed85a2c7ffd5f76d2e0d71006df791c41930a386bc2560c121ccceb",
+      "size": 49367,
+      "sha256": "7d50564a9130d5b3bb7a97b584e7c76b0e0bafd01554ad44fd9c810b323c2199",
       "kitSpec": "0.1",
       "publisher": {
         "name": "elfhub",
