@@ -1,0 +1,32 @@
+{
+  "name": "Read repository",
+  "description": "Reads a GitHub repository's home page: description, stars, forks, default branch, license, latest release and README text. Use when the user asks what a repository is about or wants its README and basic facts.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/{owner}/{repo}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" }
+    },
+    "required": ["owner", "repo"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "description": { "type": "string", "description": "The About description shown on the repository page" },
+      "stars": { "type": "string", "description": "Star count as GitHub shows it, e.g. 47.7k or 3" },
+      "forks": { "type": "string", "description": "Fork count as GitHub shows it, e.g. 9.5k or 2" },
+      "defaultBranch": { "type": "string" },
+      "license": { "type": "string", "description": "The license name shown, e.g. MIT license; empty when none is shown" },
+      "latestRelease": { "type": "string", "description": "The latest release's title as shown; empty when none is published" },
+      "latestReleaseTag": { "type": "string", "description": "The latest release's tag, e.g. v2.108.0; empty when none" },
+      "latestReleaseLink": { "type": "string", "description": "The latest release's address; empty when none" },
+      "readme": { "type": "string", "description": "The README text shown on the repository home page" },
+      "note": { "type": "string", "description": "Present when the README is missing or was cut short" }
+    }
+  },
+  "doneWhen": "The repository's description, counts, branch, license, latest release and README text are returned, with a note if the README was cut short or absent.",
+  "timeoutSeconds": 60
+}

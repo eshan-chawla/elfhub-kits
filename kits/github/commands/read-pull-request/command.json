@@ -1,0 +1,35 @@
+{
+  "name": "Read pull request",
+  "description": "Reads one GitHub pull request's overview page: title, state, author, base and head branches, description, checks summary, review state and changed-file count.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/{owner}/{repo}/pull/{number}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "number": { "type": "integer", "description": "The pull request number", "minimum": 1 }
+    },
+    "required": ["owner", "repo", "number"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "number": { "type": "integer" },
+      "title": { "type": "string" },
+      "state": { "type": "string", "description": "open, closed or merged" },
+      "author": { "type": "string" },
+      "baseBranch": { "type": "string" },
+      "headBranch": { "type": "string" },
+      "description": { "type": "string" },
+      "checksSummary": { "type": "string", "description": "Checks summary as GitHub shows it, e.g. 11 of 11 checks successful; count only when GitHub doesn't show results" },
+      "reviewState": { "type": "string", "description": "Overall review state, e.g. Review required or Approved; empty when none is shown" },
+      "changedFiles": { "type": "integer", "description": "Number of files changed, from the Files changed tab" },
+      "link": { "type": "string" },
+      "note": { "type": "string", "description": "Present when text was cut short or a summary isn't shown on the overview page" }
+    }
+  },
+  "doneWhen": "The pull request's fields are returned, or note says which summary wasn't shown or was cut short.",
+  "timeoutSeconds": 90
+}

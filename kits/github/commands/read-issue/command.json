@@ -1,0 +1,43 @@
+{
+  "name": "Read issue",
+  "description": "Reads one GitHub issue: title, state, author, body, labels, assignees and every comment (author, date, body). It presses the issue timeline's Load more control to bring in collapsed comments; if comments still can't be loaded it says so in note.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/{owner}/{repo}/issues/{number}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "number": { "type": "integer", "description": "The issue number", "minimum": 1 }
+    },
+    "required": ["owner", "repo", "number"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "number": { "type": "integer" },
+      "title": { "type": "string" },
+      "state": { "type": "string", "description": "open or closed" },
+      "author": { "type": "string" },
+      "body": { "type": "string" },
+      "labels": { "type": "array", "items": { "type": "string" } },
+      "assignees": { "type": "array", "items": { "type": "string" } },
+      "commentCount": { "type": "integer", "description": "How many comments are returned" },
+      "comments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "author": { "type": "string" },
+            "date": { "type": "string", "description": "As GitHub shows it, including time when shown on hover" },
+            "body": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when comments are collapsed or text was cut short" }
+    }
+  },
+  "doneWhen": "The issue's fields and comments are returned, or note says which comments could not be loaded or were cut short.",
+  "timeoutSeconds": 180
+}

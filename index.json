@@ -5,6 +5,48 @@
   "homepage": "https://github.com/eshan-chawla/elfhub-kits",
   "kits": [
     {
+      "slug": "github",
+      "name": "GitHub",
+      "description": "Reads repositories, issues, pull requests, your work and notifications on GitHub, and drafts issues or posts comments as separate, confirmed steps.",
+      "version": "1.0.0",
+      "file": "packages/github-1.0.0.kit",
+      "size": 104458,
+      "sha256": "01457dc07ba7808cfc341d0f557d0e47f9346d5e2553597bd9da9dc2a47cb47a",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "github.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate",
+        "fill",
+        "submit",
+        "publish"
+      ],
+      "commands": [
+        "comment-on-issue",
+        "draft-issue",
+        "list-issues",
+        "list-my-repos",
+        "list-my-work",
+        "list-notifications",
+        "list-pull-requests",
+        "read-issue",
+        "read-pull-request",
+        "read-repo",
+        "submit-issue"
+      ],
+      "categories": [
+        "developer-tools",
+        "productivity"
+      ]
+    },
+    {
       "slug": "gmail",
       "name": "Gmail",
       "description": "Reads and organizes your Gmail: the inbox, starred mail, search, threads, labels and drafts; drafts and sends replies, forwards, new messages and saved drafts as separate, confirmed steps.",

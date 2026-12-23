@@ -1,0 +1,40 @@
+{
+  "name": "List notifications",
+  "description": "Lists GitHub notifications from the notifications list page, unread ones by default (query defaults to is:unread). Returns title, repository, type, unread flag, updated time and link. It only reads the list page and never opens a notification or marks anything as read. GitHub serves notifications one page at a time; nextCursor and note say when more exist.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/notifications?query={query}&after={after}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "Optional GitHub notifications filter; defaults to is:unread so only unread notifications are listed. Pass an empty string for all notifications.", "default": "is:unread" },
+      "after": { "type": "string", "description": "Optional page cursor from the last run's nextCursor, to read the next page", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "Total unread notifications shown in the Inbox count, when listing unread notifications" },
+      "notifications": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "repository": { "type": "string", "description": "owner/name when the link is inside a repository" },
+            "type": { "type": "string", "description": "issue, pull_request, discussion, commit, release or other" },
+            "unread": { "type": "boolean" },
+            "updated": { "type": "string", "description": "As GitHub shows it, with full date when shown on hover" },
+            "link": { "type": "string", "description": "The notification's target address; not opened" }
+          }
+        }
+      },
+      "nextCursor": { "type": "string", "description": "Present when GitHub has a next page; pass as after to read it" },
+      "note": { "type": "string", "description": "Present when more notifications exist than were returned" }
+    }
+  },
+  "doneWhen": "The notifications from the list page are returned without opening any notification, or note says more exist with nextCursor.",
+  "timeoutSeconds": 60
+}

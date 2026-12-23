@@ -1,0 +1,38 @@
+{
+  "name": "List my repositories",
+  "description": "Lists your own GitHub repositories (owner:@me), with an optional query to filter them: name, visibility, description, language, updated date and link. Reads up to the first 5 pages of 30 and reports the page's own total, with a note when more were left out.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/repos?q=owner%3A%40me+{query}",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "Optional search terms to filter your repositories, e.g. a word from the name or a topic", "default": "" }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many repositories GitHub says match, when shown" },
+      "repos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "description": "owner/name as shown on the row" },
+            "visibility": { "type": "string", "description": "Public, Private or Internal as shown" },
+            "description": { "type": "string" },
+            "language": { "type": "string", "description": "Primary language shown; empty when none" },
+            "updated": { "type": "string", "description": "Updated date as GitHub shows it" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when more matching repositories exist than were returned" }
+    }
+  },
+  "doneWhen": "The matching repositories from up to the first 5 pages are returned, or note says how many of the page's total were left out.",
+  "timeoutSeconds": 120
+}

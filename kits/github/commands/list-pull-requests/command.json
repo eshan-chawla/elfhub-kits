@@ -1,0 +1,44 @@
+{
+  "name": "List pull requests",
+  "description": "Lists a repository's pull requests on GitHub, filtered by state (open, closed or all) and an optional search query: number, title, state (open/closed/merged), draft flag, author, labels, comment count, review state and link. Reads up to the first 5 pages of 25 and reports the page's own total, with a note when more were left out.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://github.com/{owner}/{repo}/pulls",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "owner": { "type": "string", "description": "The repository's owner or organization, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "repo": { "type": "string", "description": "The repository's name, e.g. cli", "pattern": "^[A-Za-z0-9_.-]+$" },
+      "state": { "type": "string", "enum": ["open", "closed", "all"], "description": "Which pull requests to list: open (default), closed or all", "default": "open" },
+      "query": { "type": "string", "description": "Optional GitHub pull request search terms (e.g. label:dependencies or is:draft)", "default": "" }
+    },
+    "required": ["owner", "repo"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "How many pull requests GitHub says match the filter, when shown" },
+      "pullRequests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": { "type": "integer" },
+            "title": { "type": "string" },
+            "state": { "type": "string", "description": "open, closed or merged" },
+            "draft": { "type": "boolean" },
+            "author": { "type": "string" },
+            "labels": { "type": "array", "items": { "type": "string" } },
+            "comments": { "type": "integer" },
+            "reviewState": { "type": "string", "description": "Review state shown on the row, e.g. Review required or Approved; empty when none is shown" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when more matching pull requests exist than were returned" }
+    }
+  },
+  "doneWhen": "The matching pull requests from up to the first 5 pages are returned, or note says how many of the page's total were left out.",
+  "timeoutSeconds": 120
+}
