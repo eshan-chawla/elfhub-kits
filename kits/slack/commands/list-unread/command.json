@@ -1,0 +1,37 @@
+{
+  "name": "List unread channels and DMs",
+  "description": "Lists only the conversations in Slack's sidebar that show unread messages or a mention count, WITHOUT opening any of them, so nothing is marked as read: name, kind, mention count, section and a link. Read-only: it only scrolls the sidebar. Use it to see what's waiting before deciding what to read.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.slack.com/client",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": { "type": "integer", "description": "The most unread conversations to return (default 200)", "minimum": 1, "maximum": 200, "default": 200 }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer", "description": "How many conversations show unread activity (0 is a real answer: the note says the whole sidebar was read)" },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "kind": { "type": "string", "description": "channel, private channel, direct message, group or app" },
+            "section": { "type": "string" },
+            "mentions": { "type": "integer", "description": "The mention badge count, 0 when unread without mentions" },
+            "channelId": { "type": "string" },
+            "link": { "type": "string" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "How the sidebar was read, and when the list may be incomplete" }
+    }
+  },
+  "doneWhen": "Every conversation in the sidebar that shows unread activity, up to limit, is returned without anything having been opened, and the note says the whole sidebar was read or why it wasn't.",
+  "timeoutSeconds": 120
+}

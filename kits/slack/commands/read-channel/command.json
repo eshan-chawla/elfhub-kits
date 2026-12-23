@@ -1,0 +1,45 @@
+{
+  "name": "Read a channel",
+  "description": "Reads the latest messages of one channel or direct message, oldest first: author, full time (and the time as Slack shows it), text, reactions, reply count, file names and each message's link. Takes a channel id or link from list-channels, and an optional limit. NOTE: opening a channel in Slack MARKS IT AS READ — that is what this command does, by design; if you only want to see what's unread without opening it, use list-unread. Later messages by the same person hide the author; the result says when an author was carried over from the message above. Long messages are expanded, or flagged as cut.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.slack.com/client",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "channel": { "type": "string", "description": "The channel or direct message to read: its id or its link, as list-channels returns", "maxLength": 500 },
+      "limit": { "type": "integer", "description": "The most messages to return (default 30, newest kept)", "minimum": 1, "maximum": 200, "default": 30 }
+    },
+    "required": ["channel"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "channel": { "type": "string", "description": "The conversation id that was read" },
+      "name": { "type": "string", "description": "The conversation's name as the header shows it" },
+      "count": { "type": "integer", "description": "How many messages were returned" },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "ts": { "type": "string", "description": "Slack's message timestamp, seconds.milliseconds" },
+            "author": { "type": "string", "description": "The sender's name; carried over from the message above when authorCarried is true" },
+            "authorCarried": { "type": "boolean", "description": "True when Slack hid the author because it's the same person as the message above" },
+            "time": { "type": "string", "description": "The full time the message was sent, in UTC ISO form" },
+            "timeShown": { "type": "string", "description": "The time as Slack shows it in the channel" },
+            "text": { "type": "string", "description": "The message text as shown (collapsible parts expanded; textCut says when not)" },
+            "textCut": { "type": "boolean" },
+            "reactions": { "type": "array", "items": { "type": "string" }, "description": "Each reaction as shown, emoji and count" },
+            "replies": { "type": "integer", "description": "How many replies the message's thread has, when it shows a reply count" },
+            "files": { "type": "array", "items": { "type": "string" }, "description": "File names shown with the message" },
+            "link": { "type": "string", "description": "The message's permalink" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when messages are missing, cut or shortened" }
+    }
+  },
+  "doneWhen": "The conversation's latest messages, up to limit, are returned in time order with author, time, text, reactions, replies, files and links — or the note says the conversation is empty, older messages are missing, or the text was cut.",
+  "timeoutSeconds": 180
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Read a thread",
+  "description": "Reads one Slack thread from a message's link (as read-channel returns): the first message and every reply, in time order, with author, full time, text, reactions, files, the thread's own reply count and links. NOTE: opening the channel and its thread MARKS THEM AS READ — that is what this command does, by design. It opens the thread with Slack's own 'Reply in thread' action but never types in the reply box, reacts or sends.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.slack.com/client",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "thread": { "type": "string", "description": "The message's link that starts the thread, as read-channel returns (its messages each carry one)", "maxLength": 500 }
+    },
+    "required": ["thread"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "channel": { "type": "string", "description": "The conversation the thread lives in" },
+      "replyCount": { "type": "integer", "description": "The reply count the thread panel itself shows (the number of replies read when it shows none)" },
+      "count": { "type": "integer", "description": "First message plus replies returned" },
+      "firstMessage": { "type": "object", "description": "The message the thread grows from, with author, time, text, reactions, files and link" },
+      "replies": { "type": "array", "items": { "type": "object", "description": "Each reply, in time order, with the same fields as firstMessage" } },
+      "note": { "type": "string", "description": "Present when replies may be missing or text was cut" }
+    }
+  },
+  "doneWhen": "The thread's first message and every reply, up to the 64,000-character limit, are returned in time order with the panel's own reply count — or the note says which replies or text were left out.",
+  "timeoutSeconds": 120
+}
