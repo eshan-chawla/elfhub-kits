@@ -1,0 +1,43 @@
+{
+  "name": "List sidebar pages",
+  "description": "Lists the pages and databases shown in Notion's left sidebar by section (Favorites, Teamspaces, Shared, Private), with title, type (page or database) and link. Read-only. Use it to see what is in the sidebar; nested pages are not expanded unless already expanded in Notion, and the note says when collapsed pages or sections were left out.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.notion.com/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "limit": { "type": "integer", "description": "The most sidebar pages to return (default 200)", "minimum": 1, "default": 200 }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "The total number of pages shown in the sidebar sections before limit" },
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "enum": ["Favorites", "Teamspaces", "Shared", "Private"] },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "link": { "type": "string", "description": "Absolute link to the page or database" },
+                  "type": { "type": "string", "enum": ["page", "database"] }
+                }
+              }
+            }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when nested pages are collapsed, a section is collapsed or missing, the list was cut by limit, or nothing was shown" }
+    }
+  },
+  "doneWhen": "Every sidebar tree item in the visible sections is returned with title, type and link, or the note says a section is collapsed or missing, nested pages are not expanded, or the list was cut by limit.",
+  "timeoutSeconds": 60
+}

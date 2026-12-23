@@ -1,0 +1,38 @@
+{
+  "name": "Search pages",
+  "description": "Searches the signed-in Notion workspace with Notion's own search and lists matching pages and databases with title, where it lives, type (page or database), last edited date when shown, and link. Read-only. Use it to find a page or database anywhere in the workspace; narrow the query or raise limit when Notion reports more results.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.notion.com/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "description": "What to search for in Notion's search box", "maxLength": 500 },
+      "limit": { "type": "integer", "description": "The most results to return (default 50)", "minimum": 1, "default": 50 }
+    },
+    "required": ["query"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "count": { "type": "integer" },
+      "pageTotal": { "type": "integer", "description": "The number of results Notion's search reports, when shown" },
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "location": { "type": "string", "description": "Where the result lives, as Notion's search shows it (breadcrumb parts joined with ' / ')" },
+            "type": { "type": "string", "enum": ["page", "database"] },
+            "lastEdited": { "type": "string", "description": "The date Notion shows after 'Edited', or empty when not shown" },
+            "link": { "type": "string", "description": "Absolute link to the page or database" }
+          }
+        }
+      },
+      "note": { "type": "string", "description": "Present when nothing matched, the list was cut by limit, or the list may be incomplete" }
+    }
+  },
+  "doneWhen": "Every result Notion's search finds for the query, up to limit, is returned with title, location, type, lastEdited and link, or the note says nothing matched or the list may be incomplete.",
+  "timeoutSeconds": 120
+}

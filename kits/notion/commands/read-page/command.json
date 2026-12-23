@@ -1,0 +1,33 @@
+{
+  "name": "Read page",
+  "description": "Reads one Notion page by page link or 32-character id and returns its title, last edited date when Notion shows it, and its full content as simple Markdown: headings, lists, to-dos with checked state, toggles with their content, simple tables, code, callouts, quotes, dividers and links to subpages and databases. Long pages are collected block by block while scrolling; closed toggles are opened locally to read their content. Read-only: changes nothing. Content over the result limit is cut with nextStart to read on.",
+  "kind": "page",
+  "effects": ["read", "navigate"],
+  "page": "https://app.notion.com/",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "page": { "type": "string", "description": "The Notion page link or its 32-character id" },
+      "start": { "type": "integer", "description": "Character offset in the Markdown content to start from (default 0); use nextStart from a cut result to read on", "minimum": 0, "default": 0 }
+    },
+    "required": ["page"]
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string" },
+      "lastEdited": { "type": "string", "description": "The date Notion shows after 'Edited', or empty when not shown" },
+      "properties": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "value": { "type": "string" } } }, "description": "The page's properties, for a page that is a database entry; an empty value means it isn't filled in" },
+      "comments": { "type": "array", "items": { "type": "object", "properties": { "by": { "type": "string", "description": "The author and time as the page shows them" }, "text": { "type": "string" } } }, "description": "The comments shown at the top of the page; comments inside the text are not included" },
+      "content": { "type": "string", "description": "The page content as simple Markdown, from start up to the cut point" },
+      "contentLength": { "type": "integer", "description": "The full length of the Markdown content before cutting" },
+      "blockCount": { "type": "integer", "description": "The number of content blocks read (not counting the title)" },
+      "start": { "type": "integer" },
+      "truncated": { "type": "boolean", "description": "True when more content follows the returned slice" },
+      "nextStart": { "type": "integer", "description": "Pass this as start to read the next slice when truncated is true" },
+      "note": { "type": "string", "description": "Present when content was cut, a toggle could not be opened, or the page may be incomplete" }
+    }
+  },
+  "doneWhen": "The page's title and every content block (including content inside toggles) are returned as Markdown, or the note says what could not be read or that content was cut with nextStart to continue.",
+  "timeoutSeconds": 240
+}

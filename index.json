@@ -237,6 +237,39 @@
       ]
     },
     {
+      "slug": "notion",
+      "name": "Notion",
+      "description": "Reads a Notion workspace: search pages and databases, list sidebar pages by section, read a page's full content as Markdown, and read a database view's columns and rows. Read-only.",
+      "version": "1.0.0",
+      "file": "packages/notion-1.0.0.kit",
+      "size": 80739,
+      "sha256": "e718c5b696154b0198567101024848e5a72ff8b9652fb3c225b5b8da2fd8535a",
+      "kitSpec": "0.1",
+      "publisher": {
+        "name": "elfhub",
+        "url": "https://github.com/eshan-chawla/elfhub-kits"
+      },
+      "sites": [
+        "app.notion.com"
+      ],
+      "apps": [],
+      "effects": [
+        "read",
+        "navigate"
+      ],
+      "commands": [
+        "list-my-pages",
+        "read-database",
+        "read-page",
+        "search-pages"
+      ],
+      "categories": [
+        "productivity",
+        "notes",
+        "knowledge"
+      ]
+    },
+    {
       "slug": "youtube",
       "name": "YouTube",
       "description": "Reads YouTube without changing anything: search videos, read a video's details, transcript and top comments, list a channel's latest videos, a public playlist's videos, and the signed-in user's subscriptions and playlists.",
